@@ -1,0 +1,24 @@
+{
+  "name": "SmartBuy — Personal Shopping Assistant",
+  "short_name": "SmartBuy",
+  "description": "AI Personal Shopping Assistant that narrows down your exact needs and scans major shopping websites for the best matches.",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#090714",
+  "theme_color": "#7c3aed",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
