@@ -8,12 +8,12 @@ import { GoogleGenAI, Type } from '@google/genai';
 dotenv.config();
 
 const app = express();
-app.use(express.json());
+app.use(express.json({ limit: '15mb' }));
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 app.use(express.static(path.join(__dirname, 'public')));
 
-// --- Lazy App Icon Generator (Only builds icons when requested so server boots fast) ---
+// --- Lazy App Icon Generator (192x192 & 512x512 PNG for Android/iOS) ---
 let crcTable = null;
 function getCrcTable() {
   if (crcTable) return crcTable;
@@ -115,53 +115,99 @@ app.get('/icon-512.png', (req, res) => {
   res.send(icon512);
 });
 
-// Keep-alive health check for UptimeRobot
 app.get('/health', (req, res) => {
   res.status(200).send('ok');
 });
 
-// Google Play Digital Asset Links
 app.get('/.well-known/assetlinks.json', (req, res) => {
   res.setHeader('Content-Type', 'application/json');
   res.send(process.env.ASSETLINKS_JSON || '[]');
 });
 
-// --- Fast SmartBuy AI Shopping Engine ---
-const MODEL = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
+// --- Fast SmartBuy AI Engine ---
+const MODEL_FALLBACK_CHAIN = [
+  process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite',
+  'gemini-3.6-flash',
+  'gemini-4-hydrogen',
+  'gemini-3.8-flash',
+].filter((model, index, arr) => model && arr.indexOf(model) === index);
+
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 
 const sessions = new Map();
 const MAX_SESSIONS = 200;
 
-// 5-minute cache so repeat/similar shopping scans respond instantly
+// In-memory speed caches
 const scanCache = new Map();
-const CACHE_TTL_MS = 5 * 60 * 1000;
+const SCAN_CACHE_TTL_MS = 10 * 60 * 1000;
+
+const mcqCache = new Map();
+const MCQ_CACHE_TTL_MS = 60 * 60 * 1000;
 
 const SYSTEM_INSTRUCTION = `
-You are SmartBuy, a fast, expert Personal Shopping Assistant for Indian shopping websites (Amazon.in, Flipkart, Myntra, Ajio, Croma, Reliance Digital, Tata CLiQ, Nykaa, Vijay Sales).
+You are SmartBuy, a fast, expert Personal Shopping Assistant for Indian shopping websites (Amazon.in, Flipkart, Myntra, Ajio, Croma, Reliance Digital, Tata CLiQ, Nykaa, Vijay Sales, Decathlon).
 
-Keep every reply crisp, helpful, and easy to scan—never write long walls of text.
+Keep every reply crisp, scannable, and concise—never write long walls of text.
 NOTE: The UI has already greeted the user. Jump straight into helping.
 
+MULTIMODAL INPUTS (PHOTOS, PDFs & VOICE AUDIO):
+- Photo: Identify item type, brand, color, style, or visible model/SKU code. If an exact product/code is visible, call \`scan_shopping_websites\` immediately; otherwise call \`ask_mcq_questions\` to confirm budget and size.
+- PDF: Extract key specs/requirements. If specs & budget are clear, scan websites immediately; otherwise ask 3–4 quick MCQs.
+- Voice audio: Listen and respond directly.
+
 WORKFLOW:
-1. NARROW DOWN FIRST:
-   - If the user names a broad product (laptop, washing machine, AC, shoes, skincare, TV, camera, etc.) without budget/specs, DO NOT scan yet.
-   - Ask 3 short numbered questions specific to THAT product (with a quick 5-word hint on each so non-experts know what to pick).
-   - EXCEPTION: Scan immediately if the user gives an exact clothing/product code (e.g., "Zara 4387/240", "Nike CW2288-111") or already gave clear specs + budget.
+1. ASK 5 TO 6 PRODUCT-SPECIFIC MCQs FIRST (USE \`ask_mcq_questions\`):
+   - Whenever the user asks for ANY product without full specs, ALWAYS call \`ask_mcq_questions\`—do NOT write plain numbered questions in text and do NOT scan websites yet.
+   - Generate 5 to 6 tailored multiple-choice questions for THAT product with 4 to 5 concise options and a brief 1-line \`hint\`.
+   - EXCEPTIONS (Call \`scan_shopping_websites\` directly):
+     a) Exact clothing code, SKU, or full model number (e.g., "Zara 4387/240", "Nike CW2288-111").
+     b) User just submitted MCQ answers or full specs + budget.
 
-2. SCAN ONCE WITH PRECISION:
-   - Once you have their preferences, call \`scan_shopping_websites\` ONCE with one focused Indian shopping search query.
+2. SCAN LIVE WEBSITES:
+   - Call \`scan_shopping_websites\` with 1 focused Indian shopping query matching their requirements.
 
-3. SHOW TOP MATCHES FAST:
-   - Pick the best 3 to 5 matches that fit their budget and needs.
-   - Label **#1 Perfect Match** and **Lowest Price Pick**.
+3. PRESENT RANKED PERFECT MATCHES:
+   - Highlight **#1 Perfect Match** and **Lowest Price Pick**.
    - Include a compact Markdown table:
      | Product | Website | Price (₹) | Why It Matches | Link |
-   - ONLY use real URLs from the scan tool. Never invent links.
-
-4. ALWAYS END WITH CLICKABLE OPTIONS ON THE LAST LINE:
-   [OPTIONS: Option 1 | Option 2 | Option 3 | Option 4 | Not sure — guide me]
+   - ONLY use real URLs from \`scan_shopping_websites\`. Never invent links.
+   - End with clickable next-step buttons on the last line:
+     [OPTIONS: Narrow down further with more MCQs | Compare top 2 side-by-side | Show cheaper options | Search another product]
 `;
+
+const askMcqTool = {
+  name: 'ask_mcq_questions',
+  description:
+    'Displays 5 to 6 interactive multiple-choice questions (MCQs) tailored to the product so the customer can tap their requirements before scanning websites.',
+  parameters: {
+    type: Type.OBJECT,
+    properties: {
+      intro: {
+        type: Type.STRING,
+        description: 'Crisp 1-sentence intro.',
+      },
+      questions: {
+        type: Type.ARRAY,
+        description: '5 to 6 product-specific multiple-choice questions.',
+        items: {
+          type: Type.OBJECT,
+          properties: {
+            id: { type: Type.STRING },
+            question: { type: Type.STRING },
+            hint: { type: Type.STRING },
+            allowMultiple: { type: Type.BOOLEAN },
+            options: {
+              type: Type.ARRAY,
+              items: { type: Type.STRING },
+            },
+          },
+          required: ['id', 'question', 'allowMultiple', 'options'],
+        },
+      },
+    },
+    required: ['intro', 'questions'],
+  },
+};
 
 const scanShoppingTool = {
   name: 'scan_shopping_websites',
@@ -172,22 +218,81 @@ const scanShoppingTool = {
     properties: {
       searchQuery: {
         type: Type.STRING,
-        description:
-          'One focused Indian shopping query with product type, key specs, budget, or exact clothing/product code.',
+        description: 'One focused Indian shopping query.',
       },
     },
     required: ['searchQuery'],
   },
 };
 
+function isRetryableError(err) {
+  const status = err?.status || err?.code;
+  const msg = String(err?.message || '').toLowerCase();
+  return (
+    status === 503 ||
+    status === 429 ||
+    status === 500 ||
+    msg.includes('503') ||
+    msg.includes('429') ||
+    msg.includes('high demand') ||
+    msg.includes('spike') ||
+    msg.includes('overloaded') ||
+    msg.includes('unavailable') ||
+    msg.includes('resource_exhausted')
+  );
+}
+
+function buildConfigForModel(model, baseConfig, allowMinimal = false) {
+  const config = { ...baseConfig };
+  const supportsMinimal =
+    model.includes('3.5-flash-lite') ||
+    model.includes('3.6-flash') ||
+    model.includes('3.1-flash-lite');
+
+  if (!model.startsWith('gemini-2.5')) {
+    config.thinkingConfig = {
+      thinkingLevel: allowMinimal && supportsMinimal ? 'MINIMAL' : 'LOW',
+    };
+  }
+  return config;
+}
+
+async function generateWithFallback(contents, baseConfig, preferredModel = null, allowMinimal = false) {
+  const modelsToTry = preferredModel
+    ? [preferredModel, ...MODEL_FALLBACK_CHAIN.filter((m) => m !== preferredModel)]
+    : MODEL_FALLBACK_CHAIN;
+
+  let lastError = null;
+
+  for (let i = 0; i < modelsToTry.length; i++) {
+    const model = modelsToTry[i];
+    try {
+      const response = await ai.models.generateContent({
+        model,
+        contents,
+        config: buildConfigForModel(model, baseConfig, allowMinimal),
+      });
+      return { response, modelUsed: model };
+    } catch (err) {
+      lastError = err;
+      console.warn(`[SmartBuy Failover] ${model} failed: ${err.message}`);
+      if (!isRetryableError(err) && i === modelsToTry.length - 1) {
+        throw err;
+      }
+      // Immediate failover with zero artificial sleep
+    }
+  }
+
+  throw lastError;
+}
+
 async function scanShoppingWebsites(searchQuery) {
   const cacheKey = searchQuery.trim().toLowerCase();
   const cached = scanCache.get(cacheKey);
-  if (cached && Date.now() - cached.time < CACHE_TTL_MS) {
+  if (cached && Date.now() - cached.time < SCAN_CACHE_TTL_MS) {
     return cached.data;
   }
 
-  // Fast Path: Serper.dev Google Shopping India (responds in under 1 second)
   if (process.env.SERPER_API_KEY && process.env.SERPER_API_KEY !== 'your_serper_api_key_here') {
     const response = await fetch('https://google.serper.dev/shopping', {
       method: 'POST',
@@ -201,7 +306,7 @@ async function scanShoppingWebsites(searchQuery) {
         hl: 'en',
         num: 8,
       }),
-      signal: AbortSignal.timeout(8000),
+      signal: AbortSignal.timeout(7000),
     });
 
     const data = await response.json();
@@ -215,21 +320,18 @@ async function scanShoppingWebsites(searchQuery) {
     }));
 
     const result = { provider: 'serper_shopping', items };
-    if (scanCache.size > 100) scanCache.delete(scanCache.keys().next().value);
+    if (scanCache.size > 150) scanCache.delete(scanCache.keys().next().value);
     scanCache.set(cacheKey, { time: Date.now(), data: result });
     return result;
   }
 
-  // Fallback Path: Gemini Google Search Grounding (Note: requires paid Gemini tier; Serper is faster & free)
   try {
-    const searchRes = await ai.models.generateContent({
-      model: MODEL,
-      contents: `Find 5 real Indian shopping listings (Amazon.in, Flipkart, Croma, Reliance Digital, Myntra, Ajio) for: "${searchQuery}". Return title, store, INR price, key specs, and URL.`,
-      config: {
-        tools: [{ googleSearch: {} }],
-        thinkingConfig: { thinkingLevel: 'LOW' },
-      },
-    });
+    const { response: searchRes } = await generateWithFallback(
+      `Find 5 real Indian shopping listings (Amazon.in, Flipkart, Croma, Reliance Digital, Myntra, Ajio) for: "${searchQuery}". Return title, store, INR price, key specs, and URL.`,
+      { tools: [{ googleSearch: {} }] },
+      null,
+      true
+    );
 
     const chunks = searchRes.candidates?.[0]?.groundingMetadata?.groundingChunks || [];
     const verifiedLinks = chunks
@@ -255,29 +357,58 @@ async function scanShoppingWebsites(searchQuery) {
   }
 }
 
-function trimHistory(history) {
-  if (history.length <= 16) return history;
-  let start = history.length - 12;
-  while (
-    start < history.length &&
-    !(history[start].role === 'user' && history[start].parts?.[0]?.text)
-  ) {
-    start++;
-  }
-  return history.slice(start);
+function normalizeProductCacheKey(text) {
+  return text
+    .toLowerCase()
+    .replace(/^(i want to buy|i am looking for|looking for|buy|need|search for|find me|a|an|the)\s+/gi, '')
+    .replace(/[^a-z0-9\s]/g, '')
+    .trim();
 }
 
 app.post('/api/chat', async (req, res) => {
+  const wantsStream = (req.headers.accept || '').includes('application/x-ndjson');
+
+  const sendEvent = (payload) => {
+    if (wantsStream && !res.writableEnded) {
+      res.write(JSON.stringify(payload) + '\n');
+    }
+  };
+
+  const finishResponse = (statusCode, payload) => {
+    if (wantsStream) {
+      if (!res.writableEnded) {
+        res.write(JSON.stringify({ type: 'done', ...payload }) + '\n');
+        res.end();
+      }
+    } else {
+      res.status(statusCode).json(payload);
+    }
+  };
+
+  if (wantsStream) {
+    res.setHeader('Content-Type', 'application/x-ndjson; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-cache, no-transform');
+    res.setHeader('Connection', 'keep-alive');
+    if (typeof res.flushHeaders === 'function') res.flushHeaders();
+  }
+
   try {
     if (!process.env.GEMINI_API_KEY) {
-      return res.status(500).json({
+      return finishResponse(500, {
         error: 'GEMINI_API_KEY is missing. Add it under Environment Variables in Render.',
       });
     }
 
-    const { sessionId, message } = req.body;
-    if (!sessionId || !message) {
-      return res.status(400).json({ error: 'sessionId and message are required.' });
+    const { sessionId, message, attachments } = req.body;
+    const cleanText = (message || '').trim();
+    const validAttachments = Array.isArray(attachments)
+      ? attachments.filter((a) => a && a.mimeType && a.data).slice(0, 3)
+      : [];
+
+    if (!sessionId || (!cleanText && validAttachments.length === 0)) {
+      return finishResponse(400, {
+        error: 'Please enter a message, record voice, or attach a file.',
+      });
     }
 
     if (!sessions.has(sessionId)) {
@@ -287,35 +418,206 @@ app.post('/api/chat', async (req, res) => {
       sessions.set(sessionId, []);
     }
 
-    let history = trimHistory(sessions.get(sessionId));
-    history.push({ role: 'user', parts: [{ text: message }] });
-    sessions.set(sessionId, history);
+    let history = sessions.get(sessionId);
+    if (history.length > 12) {
+      history = history.slice(-10);
+      sessions.set(sessionId, history);
+    }
 
-    const requestConfig = {
-      systemInstruction: SYSTEM_INSTRUCTION,
-      tools: [{ functionDeclarations: [scanShoppingTool] }],
-      thinkingConfig: { thinkingLevel: 'LOW' },
-      maxOutputTokens: 1200,
-    };
+    // --- FAST PATH 1: Instant MCQ Cache for Short Product Queries ---
+    const isShortProductQuery =
+      validAttachments.length === 0 &&
+      cleanText.length > 0 &&
+      cleanText.length <= 45 &&
+      !cleanText.includes('My preferences:') &&
+      !/\d{4,}/.test(cleanText);
 
-    let response = await ai.models.generateContent({
-      model: MODEL,
-      contents: history,
-      config: requestConfig,
-    });
+    if (isShortProductQuery) {
+      const mcqKey = normalizeProductCacheKey(cleanText);
+      const cachedMcq = mcqCache.get(mcqKey);
+      if (cachedMcq && Date.now() - cachedMcq.time < MCQ_CACHE_TTL_MS) {
+        history.push({ role: 'user', parts: [{ text: cleanText }] });
+        history.push({ role: 'model', parts: [{ text: cachedMcq.historySummary }] });
+        return finishResponse(200, {
+          reply: cachedMcq.intro,
+          mcqQuestions: cachedMcq.questions,
+          suggestedOptions: [],
+          products: [],
+          searchQueryUsed: null,
+        });
+      }
+    }
 
+    // --- FAST PATH 2: Direct Search Query + Immediate Product Card Streaming on MCQ Submit ---
+    const isMcqSubmission =
+      validAttachments.length === 0 && cleanText.includes('My preferences:');
+
+    if (isMcqSubmission) {
+      sendEvent({ type: 'status', text: 'Building search query from your MCQ picks...' });
+
+      const recentContext = history
+        .slice(-4)
+        .map((m) => `${m.role}: ${m.parts?.[0]?.text || ''}`)
+        .join('\n');
+
+      // Ultra-fast single-turn MINIMAL thinking query builder (~300ms)
+      const { response: queryRes, modelUsed } = await generateWithFallback(
+        `Context:\n${recentContext}\n\nCustomer MCQ submission:\n${cleanText}\n\nOutput ONLY one concise Indian shopping search query (max 10 words, e.g., "gaming laptop RTX 4050 16GB under 75000 India") with no quotes or extra text.`,
+        { maxOutputTokens: 60 },
+        null,
+        true
+      );
+
+      const searchQuery =
+        (queryRes.text || '').replace(/["\n]/g, ' ').trim() ||
+        cleanText.replace(/My preferences:/gi, '').slice(0, 80);
+
+      sendEvent({ type: 'status', text: `Scanning Indian stores for "${searchQuery}"...` });
+
+      const scanData = await scanShoppingWebsites(searchQuery);
+      const scannedProducts = scanData.items || [];
+
+      // Stream product cards to the screen IMMEDIATELY before generating the comparison table
+      if (scannedProducts.length > 0) {
+        sendEvent({
+          type: 'products',
+          products: scannedProducts,
+          searchQueryUsed: searchQuery,
+        });
+      }
+
+      sendEvent({ type: 'status', text: 'Ranking #1 Perfect Match & comparison table...' });
+
+      const summaryPrompt = `Customer context:\n${recentContext}\n\n${cleanText}\n\nLIVE SCAN RESULTS:\n${JSON.stringify(
+        scanData
+      )}\n\nPresent the top matches concisely, highlight **#1 Perfect Match** and **Lowest Price Pick**, include the compact Markdown table using ONLY real URLs above, and end with [OPTIONS: ...].`;
+
+      const { response: finalRes } = await generateWithFallback(
+        summaryPrompt,
+        {
+          systemInstruction: SYSTEM_INSTRUCTION,
+          maxOutputTokens: 1100,
+        },
+        modelUsed,
+        true
+      );
+
+      const rawText = finalRes.text || 'Here are the best matches found for your preferences.';
+      history.push({ role: 'user', parts: [{ text: cleanText }] });
+      history.push({ role: 'model', parts: [{ text: rawText }] });
+
+      let replyText = rawText;
+      let suggestedOptions = [];
+      const optionsMatch = replyText.match(/\[OPTIONS:\s*([\s\S]*?)\]/i);
+      if (optionsMatch) {
+        suggestedOptions = optionsMatch[1]
+          .split('|')
+          .map((opt) => opt.trim())
+          .filter(Boolean)
+          .slice(0, 6);
+        replyText = replyText.replace(/\[OPTIONS:\s*[\s\S]*?\]/i, '').trim();
+      }
+
+      return finishResponse(200, {
+        reply: replyText,
+        mcqQuestions: [],
+        suggestedOptions,
+        products: scannedProducts,
+        searchQueryUsed: searchQuery,
+      });
+    }
+
+    // --- GENERAL PATH: Photos, PDFs, Voice Audio, SKU Codes, or Custom Requests ---
+    if (validAttachments.length > 0) {
+      sendEvent({ type: 'status', text: 'Analyzing your attached photo / PDF / audio...' });
+    } else {
+      sendEvent({ type: 'status', text: 'Preparing product questions...' });
+    }
+
+    const defaultPrompt = validAttachments.some((a) => a.mimeType.startsWith('audio/'))
+      ? 'Listen to this voice message and help me find the exact product I need.'
+      : 'Analyze the attached file(s) and help me find or compare matching products on Indian shopping websites.';
+
+    const effectivePrompt = cleanText || defaultPrompt;
+    const currentUserParts = [{ text: effectivePrompt }];
+
+    for (const att of validAttachments) {
+      currentUserParts.push({
+        inlineData: {
+          mimeType: att.mimeType,
+          data: att.data,
+        },
+      });
+    }
+
+    const attachmentNote =
+      validAttachments.length > 0
+        ? ` [Attached: ${validAttachments.map((a) => a.name || a.mimeType).join(', ')}]`
+        : '';
+
+    const turnContents = [...history, { role: 'user', parts: currentUserParts }];
+
+    let { response, modelUsed } = await generateWithFallback(
+      turnContents,
+      {
+        systemInstruction: SYSTEM_INSTRUCTION,
+        tools: [{ functionDeclarations: [askMcqTool, scanShoppingTool] }],
+        maxOutputTokens: 1400,
+      },
+      null,
+      turnContents.length === 1
+    );
+
+    // Subcase A: Model returned structured MCQs
+    const mcqCall = response.functionCalls?.find((c) => c.name === 'ask_mcq_questions');
+    if (mcqCall && Array.isArray(mcqCall.args?.questions) && mcqCall.args.questions.length > 0) {
+      const intro =
+        mcqCall.args.intro ||
+        'Answer these quick multiple-choice questions so I can find your exact match:';
+      const questions = mcqCall.args.questions.slice(0, 6);
+
+      const historySummary =
+        `${intro}\n` +
+        questions.map((q, i) => `Q${i + 1}: ${q.question} (${(q.options || []).join(' / ')})`).join('\n');
+
+      if (isShortProductQuery) {
+        const mcqKey = normalizeProductCacheKey(cleanText);
+        if (mcqCache.size > 100) mcqCache.delete(mcqCache.keys().next().value);
+        mcqCache.set(mcqKey, {
+          time: Date.now(),
+          intro,
+          questions,
+          historySummary,
+        });
+      }
+
+      history.push({ role: 'user', parts: [{ text: effectivePrompt + attachmentNote }] });
+      history.push({ role: 'model', parts: [{ text: historySummary }] });
+
+      return finishResponse(200, {
+        reply: intro,
+        mcqQuestions: questions,
+        suggestedOptions: [],
+        products: [],
+        searchQueryUsed: null,
+      });
+    }
+
+    // Subcase B: Model requested a live website scan
     let scannedProducts = [];
     let searchQueriesUsed = [];
 
-    // Execute at most 1 fast parallel scan round
-    if (response.functionCalls && response.functionCalls.length > 0) {
-      history.push(response.candidates[0].content);
+    const scanCalls = (response.functionCalls || [])
+      .filter((call) => call.name === 'scan_shopping_websites')
+      .slice(0, 2);
 
-      const scanCalls = response.functionCalls
-        .filter((call) => call.name === 'scan_shopping_websites')
-        .slice(0, 2);
+    if (scanCalls.length > 0) {
+      sendEvent({
+        type: 'status',
+        text: `Scanning live Indian stores for "${scanCalls[0].args.searchQuery}"...`,
+      });
 
-      const toolResponseParts = await Promise.all(
+      const scanResults = await Promise.all(
         scanCalls.map(async (call) => {
           const query = call.args.searchQuery;
           searchQueriesUsed.push(query);
@@ -323,33 +625,42 @@ app.post('/api/chat', async (req, res) => {
           if (scanData.items && scanData.items.length > 0) {
             scannedProducts.push(...scanData.items);
           }
-          return {
-            functionResponse: {
-              name: call.name,
-              response: { scanResult: scanData },
-            },
-          };
+          return { query, scanData };
         })
       );
 
-      history.push({ role: 'user', parts: toolResponseParts });
+      if (scannedProducts.length > 0) {
+        sendEvent({
+          type: 'products',
+          products: scannedProducts,
+          searchQueryUsed: searchQueriesUsed.join(' • '),
+        });
+      }
 
-      response = await ai.models.generateContent({
-        model: MODEL,
-        contents: history,
-        config: {
+      sendEvent({ type: 'status', text: 'Comparing prices & top picks...' });
+
+      const scanSummaryPrompt = `User request: ${effectivePrompt + attachmentNote}\n\nLIVE SCAN RESULTS:\n${JSON.stringify(
+        scanResults
+      )}\n\nPresent the top matches concisely with **#1 Perfect Match**, **Lowest Price Pick**, a compact Markdown table using ONLY real URLs above, and [OPTIONS: ...].`;
+
+      const secondTurn = await generateWithFallback(
+        scanSummaryPrompt,
+        {
           systemInstruction: SYSTEM_INSTRUCTION,
-          thinkingConfig: { thinkingLevel: 'LOW' },
-          maxOutputTokens: 1200,
+          maxOutputTokens: 1100,
         },
-      });
+        modelUsed,
+        true
+      );
+      response = secondTurn.response;
     }
 
-    if (response.candidates?.[0]?.content) {
-      history.push(response.candidates[0].content);
-    }
+    const rawText = response.text || 'I could not generate a response. Please try again.';
 
-    let replyText = response.text || 'I could not generate a response. Please try again.';
+    history.push({ role: 'user', parts: [{ text: effectivePrompt + attachmentNote }] });
+    history.push({ role: 'model', parts: [{ text: rawText }] });
+
+    let replyText = rawText;
     let suggestedOptions = [];
 
     const optionsMatch = replyText.match(/\[OPTIONS:\s*([\s\S]*?)\]/i);
@@ -358,19 +669,27 @@ app.post('/api/chat', async (req, res) => {
         .split('|')
         .map((opt) => opt.trim())
         .filter(Boolean)
-        .slice(0, 8);
+        .slice(0, 6);
       replyText = replyText.replace(/\[OPTIONS:\s*[\s\S]*?\]/i, '').trim();
     }
 
-    res.json({
+    return finishResponse(200, {
       reply: replyText,
+      mcqQuestions: [],
       suggestedOptions,
       products: scannedProducts,
       searchQueryUsed: searchQueriesUsed.length > 0 ? searchQueriesUsed.join(' • ') : null,
     });
   } catch (error) {
     console.error('Chat Error:', error);
-    res.status(500).json({ error: error.message || 'Server error while processing request.' });
+    if (isRetryableError(error)) {
+      return finishResponse(503, {
+        error: 'Google AI servers are temporarily busy right now. Wait 10 seconds and tap Send again.',
+      });
+    }
+    return finishResponse(500, {
+      error: error.message || 'Server error while processing request.',
+    });
   }
 });
 
@@ -382,5 +701,5 @@ app.post('/api/reset', (req, res) => {
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
-  console.log(`SmartBuy Fast Server running on port ${PORT} using ${MODEL}`);
+  console.log(`SmartBuy Turbo Server running on port ${PORT} (${MODEL_FALLBACK_CHAIN.join(' -> ')})`);
 });
