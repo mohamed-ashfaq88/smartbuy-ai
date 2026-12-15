@@ -58,25 +58,31 @@
 <body class="text-slate-100 h-dvh flex flex-col font-sans selection:bg-violet-600 selection:text-white">
 
   <!-- Top Navigation Bar -->
-  <header class="border-b border-violet-950/80 bg-[#100c22]/90 backdrop-blur px-4 sm:px-6 py-3.5 flex items-center justify-between">
-    <div class="flex items-center gap-3">
-      <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-500 via-purple-600 to-fuchsia-600 flex items-center justify-center font-bold text-white shadow-lg shadow-violet-900/40">
+  <header class="border-b border-violet-950/80 bg-[#100c22]/90 backdrop-blur px-3 sm:px-6 py-3 flex items-center justify-between gap-2">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <div class="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-xl bg-gradient-to-br from-violet-500 via-purple-600 to-fuchsia-600 flex items-center justify-center font-bold text-white shadow-lg shadow-violet-900/40">
         SB
       </div>
-      <div>
+      <div class="truncate">
         <div class="flex items-center gap-2">
-          <h1 class="font-bold text-lg leading-tight text-white">SmartBuy</h1>
-          <span class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-950/90 border border-emerald-700/60 text-emerald-300 font-medium">Online</span>
+          <h1 class="font-bold text-base sm:text-lg leading-tight text-white">SmartBuy</h1>
+          <span class="hidden sm:inline-block text-[11px] px-2 py-0.5 rounded-full bg-emerald-950/90 border border-emerald-700/60 text-emerald-300 font-medium">Turbo</span>
         </div>
-        <p class="text-xs text-violet-300/80">Your Personal Shopping Assistant</p>
+        <p class="text-[11px] sm:text-xs text-violet-300/80 truncate">Your Personal Shopping Assistant</p>
       </div>
     </div>
 
-    <div class="flex items-center gap-2">
-      <button id="installAppBtn" class="text-xs sm:text-sm px-3 py-1.5 rounded-lg bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-500 hover:to-fuchsia-500 text-white font-medium shadow transition">
+    <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+      <button id="voiceToggleBtn" type="button" title="Toggle spoken AI suggestions" class="text-xs px-2.5 py-1.5 rounded-lg bg-violet-950/70 hover:bg-violet-900/80 border border-violet-800/70 text-violet-200 transition flex items-center gap-1.5">
+        <span id="voiceToggleIcon">🔇</span>
+        <span id="voiceToggleLabel" class="hidden sm:inline">Voice: Off</span>
+      </button>
+
+      <button id="installAppBtn" type="button" class="text-xs px-2.5 py-1.5 rounded-lg bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-500 hover:to-fuchsia-500 text-white font-medium shadow transition">
         Install App
       </button>
-      <button id="newChatBtn" class="text-xs sm:text-sm px-3 py-1.5 rounded-lg bg-violet-950/70 hover:bg-violet-900/80 border border-violet-800/70 text-violet-100 transition">
+
+      <button id="newChatBtn" type="button" class="text-xs px-2.5 py-1.5 rounded-lg bg-violet-950/70 hover:bg-violet-900/80 border border-violet-800/70 text-violet-100 transition">
         + New
       </button>
     </div>
@@ -110,12 +116,12 @@
     <div class="max-w-4xl mx-auto flex items-center justify-between sm:justify-start sm:gap-6 text-xs">
       <div id="step1" class="flex items-center gap-1.5 text-violet-300 font-semibold">
         <span class="w-5 h-5 rounded-full bg-violet-600 text-white flex items-center justify-center text-[11px]">1</span>
-        <span>Tell Me the Product</span>
+        <span>Ask / Speak / Upload</span>
       </div>
       <span class="text-violet-800">→</span>
       <div id="step2" class="flex items-center gap-1.5 text-slate-500">
         <span class="w-5 h-5 rounded-full bg-slate-800 text-slate-400 flex items-center justify-center text-[11px]">2</span>
-        <span>Narrow Your Needs</span>
+        <span>Instant MCQs</span>
       </div>
       <span class="text-violet-800">→</span>
       <div id="step3" class="flex items-center gap-1.5 text-slate-500">
@@ -136,14 +142,16 @@
         </div>
         <div class="space-y-3 max-w-[90%]">
           <div class="bg-[#130f26] border border-violet-900/60 rounded-2xl rounded-tl-sm px-5 py-4 text-sm text-slate-200 shadow space-y-2">
-            <p class="font-semibold text-violet-300">Hi! I'm SmartBuy, your personal shopping assistant.</p>
-            <p>Tell me <strong>any product</strong> you want to buy—or paste an exact clothing/product code.</p>
-            <p class="text-xs text-slate-400">
-              Depending on what you pick, I'll ask the right follow-up questions with quick options so we find the <strong>exact match</strong> across Amazon, Flipkart, Myntra, Ajio, Croma, Reliance Digital &amp; more.
-            </p>
+            <div class="flex items-center justify-between gap-2">
+              <p class="font-semibold text-violet-300">Hi! I'm SmartBuy, your personal shopping assistant.</p>
+              <button type="button" onclick="speakText('Hi! I am SmartBuy, your personal shopping assistant. Pick a product below, speak using the mic, or upload a photo or PDF.', this)" class="text-[11px] px-2.5 py-1 rounded-full bg-violet-950 hover:bg-violet-900 border border-violet-800 text-violet-200 transition shrink-0">
+                🔊 Listen
+              </button>
+            </div>
+            <p>Tap a product below for <strong>instant MCQs</strong>, type any product, tap <strong>🎙️</strong> to speak, or tap <strong>📎</strong> to upload a <strong>Photo or PDF</strong>.</p>
           </div>
 
-          <!-- Starter Product Chips -->
+          <!-- Starter Product Chips (0ms Instant MCQs) -->
           <div id="starterChips" class="flex flex-wrap gap-2">
             <button onclick="sendMessage('I want to buy a laptop')" class="text-xs px-3.5 py-2 rounded-full bg-[#191333] hover:bg-violet-900/60 border border-violet-800/70 text-violet-200 transition">
               Laptop
@@ -157,11 +165,17 @@
             <button onclick="sendMessage('I want to buy an air conditioner')" class="text-xs px-3.5 py-2 rounded-full bg-[#191333] hover:bg-violet-900/60 border border-violet-800/70 text-indigo-200 transition">
               Air Conditioner
             </button>
-            <button onclick="sendMessage('I need skincare products for my skin')" class="text-xs px-3.5 py-2 rounded-full bg-[#191333] hover:bg-violet-900/60 border border-violet-800/70 text-violet-200 transition">
+            <button onclick="sendMessage('I want to buy a 5G smartphone')" class="text-xs px-3.5 py-2 rounded-full bg-[#191333] hover:bg-violet-900/60 border border-violet-800/70 text-violet-200 transition">
+              5G Smartphone
+            </button>
+            <button onclick="sendMessage('I need skincare products')" class="text-xs px-3.5 py-2 rounded-full bg-[#191333] hover:bg-violet-900/60 border border-violet-800/70 text-pink-200 transition">
               Skincare
             </button>
-            <button onclick="sendMessage('I have a clothing code I want to search across all websites')" class="text-xs px-3.5 py-2 rounded-full bg-[#191333] hover:bg-violet-900/60 border border-violet-800/70 text-emerald-200 transition">
-              Clothing / SKU Code Lookup
+            <button onclick="document.getElementById('fileInput').click()" class="text-xs px-3.5 py-2 rounded-full bg-[#191333] hover:bg-violet-900/60 border border-fuchsia-700/70 text-fuchsia-200 transition">
+              📎 Upload Photo / PDF
+            </button>
+            <button onclick="toggleRecording()" class="text-xs px-3.5 py-2 rounded-full bg-[#191333] hover:bg-violet-900/60 border border-emerald-700/70 text-emerald-200 transition">
+              🎙️ Speak Request
             </button>
           </div>
         </div>
@@ -170,24 +184,58 @@
     </div>
   </main>
 
-  <!-- Chat Input Bar -->
+  <!-- Chat Input, File Upload & Audio Recording Bar -->
   <footer class="border-t border-violet-950/80 bg-[#100c22]/95 p-3 sm:p-4">
-    <form id="chatForm" class="max-w-4xl mx-auto flex gap-2.5">
-      <input
-        id="userInput"
-        type="text"
-        autocomplete="off"
-        placeholder="Ask for any product or paste a clothing code..."
-        class="flex-1 bg-[#191333] border border-violet-900/70 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-violet-500 placeholder-slate-400"
-      />
-      <button
-        id="sendBtn"
-        type="submit"
-        class="px-5 py-3 rounded-xl bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-500 hover:to-purple-500 font-medium text-sm text-white transition shadow-md shadow-violet-950/60 disabled:opacity-50"
-      >
-        Send
-      </button>
-    </form>
+    <div class="max-w-4xl mx-auto space-y-2.5">
+
+      <div id="attachmentPreviewBar" class="hidden flex flex-wrap gap-2"></div>
+
+      <div id="recordingBar" class="hidden bg-rose-950/70 border border-rose-700/80 rounded-xl px-4 py-2.5 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="w-3 h-3 shrink-0 rounded-full bg-rose-500 animate-ping"></span>
+          <div class="truncate">
+            <div class="text-xs font-semibold text-rose-200">
+              Recording voice... <span id="recordingTimer">0:00</span>
+            </div>
+            <div id="liveTranscriptText" class="text-xs text-rose-100/80 truncate">
+              Speak your product or suggestion clearly...
+            </div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" onclick="cancelRecording()" class="text-xs px-3 py-1.5 rounded-lg bg-slate-900/80 hover:bg-slate-800 text-slate-300 border border-slate-700">
+            Cancel
+          </button>
+          <button type="button" onclick="finishAndSendRecording()" class="text-xs px-3.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-semibold shadow">
+            Done &amp; Send
+          </button>
+        </div>
+      </div>
+
+      <input id="fileInput" type="file" accept="image/*,application/pdf" multiple class="hidden" />
+
+      <form id="chatForm" class="flex items-center gap-2">
+        <button id="attachBtn" type="button" title="Upload Photo or PDF" onclick="document.getElementById('fileInput').click()" class="p-3 rounded-xl bg-[#191333] hover:bg-violet-900/70 border border-violet-900/70 text-violet-200 transition shrink-0">
+          📎
+        </button>
+
+        <button id="micBtn" type="button" title="Record audio or speak" onclick="toggleRecording()" class="p-3 rounded-xl bg-[#191333] hover:bg-violet-900/70 border border-violet-900/70 text-violet-200 transition shrink-0">
+          🎙️
+        </button>
+
+        <input
+          id="userInput"
+          type="text"
+          autocomplete="off"
+          placeholder="Type, speak (🎙️), or attach photo/PDF (📎)..."
+          class="flex-1 min-w-0 bg-[#191333] border border-violet-900/70 rounded-xl px-3.5 py-3 text-sm text-white focus:outline-none focus:border-violet-500 placeholder-slate-400"
+        />
+
+        <button id="sendBtn" type="submit" class="px-4 sm:px-5 py-3 rounded-xl bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-500 hover:to-purple-500 font-medium text-sm text-white transition shadow-md shadow-violet-950/60 disabled:opacity-50 shrink-0">
+          Send
+        </button>
+      </form>
+    </div>
   </footer>
 
   <script>
@@ -220,12 +268,8 @@
       }
     });
 
-    document.getElementById('closeInstallModal').addEventListener('click', () => {
-      installModal.classList.add('hidden');
-    });
-    document.getElementById('gotItInstallBtn').addEventListener('click', () => {
-      installModal.classList.add('hidden');
-    });
+    document.getElementById('closeInstallModal').addEventListener('click', () => installModal.classList.add('hidden'));
+    document.getElementById('gotItInstallBtn').addEventListener('click', () => installModal.classList.add('hidden'));
 
     DOMPurify.addHook('afterSanitizeAttributes', (node) => {
       if (node.tagName === 'A' && node.getAttribute('href')) {
@@ -238,13 +282,461 @@
       ? crypto.randomUUID()
       : 'sess-' + Date.now() + '-' + Math.random().toString(36).slice(2);
 
-    let activeSelectedChips = new Set();
-
     const messagesEl = document.getElementById('messages');
     const chatContainer = document.getElementById('chatContainer');
     const chatForm = document.getElementById('chatForm');
     const userInput = document.getElementById('userInput');
     const sendBtn = document.getElementById('sendBtn');
+    const fileInput = document.getElementById('fileInput');
+    const attachmentPreviewBar = document.getElementById('attachmentPreviewBar');
+
+    // =========================================================================
+    // 0. INSTANT 0ms MCQ TEMPLATES FOR POPULAR CATEGORIES
+    // =========================================================================
+    const INSTANT_MCQS = {
+      laptop: {
+        productLabel: 'Laptop',
+        intro: 'Pick your laptop preferences below and I will scan Indian stores right away:',
+        questions: [
+          { id: 'q1', question: 'Primary Use', hint: 'Determines processor & graphics power.', allowMultiple: false, options: ['Office, Study & Browsing', 'Coding & Heavy Multitasking', 'Gaming & 3D Editing', 'Video / Photo Editing'] },
+          { id: 'q2', question: 'Budget Range (₹)', hint: 'Filters out models above your limit.', allowMultiple: false, options: ['Under ₹40,000', '₹40,000 – ₹60,000', '₹60,000 – ₹85,000', 'Above ₹85,000'] },
+          { id: 'q3', question: 'Screen Size & Portability', hint: '14" is lighter for travel; 15.6" is better for desk work.', allowMultiple: false, options: ['13"–14" Thin & Light', '15.6" Standard Screen', '16"+ Large Display', 'No preference'] },
+          { id: 'q4', question: 'Must-Have Specs', hint: '16GB RAM is recommended for smooth 4+ year usage.', allowMultiple: true, options: ['16GB RAM minimum', '512GB / 1TB SSD', 'Dedicated NVIDIA GPU', 'Backlit Keyboard & Long Battery'] },
+          { id: 'q5', question: 'Preferred Brands', hint: 'Select favorites or leave open for best value.', allowMultiple: true, options: ['Apple MacBook', 'ASUS / Lenovo', 'HP / Dell', 'Acer / MSI / Any Brand'] },
+        ],
+      },
+      washing: {
+        productLabel: 'Washing Machine',
+        intro: 'Tap your washing machine preferences below to find your exact match:',
+        questions: [
+          { id: 'q1', question: 'Load Type', hint: 'Front load cleans gentlest & saves water; top load is faster.', allowMultiple: false, options: ['Front Load Fully Automatic', 'Top Load Fully Automatic', 'Semi-Automatic', 'Not sure — guide me'] },
+          { id: 'q2', question: 'Family Size / Drum Capacity', hint: '6.5–7 kg suits 2–3 members; 8+ kg suits 4+ members.', allowMultiple: false, options: ['6 – 6.5 kg (1–2 people)', '7 – 7.5 kg (3–4 people)', '8 – 9 kg (4–6 people)', '10 kg+ (Large family)'] },
+          { id: 'q3', question: 'Budget Range (₹)', hint: 'Includes standard online bank discounts.', allowMultiple: false, options: ['Under ₹15,000', '₹15,000 – ₹25,000', '₹25,000 – ₹35,000', 'Above ₹35,000'] },
+          { id: 'q4', question: 'Must-Have Features', hint: 'In-built heater helps with tough stains & hygiene.', allowMultiple: true, options: ['In-built Water Heater', 'Steam Wash / Allergy Care', '5-Star Energy & Inverter Motor', 'Quick Wash (15–30 min)'] },
+          { id: 'q5', question: 'Preferred Brands', hint: 'Pick one or more trusted brands.', allowMultiple: true, options: ['LG', 'Samsung', 'Bosch / IFB', 'Whirlpool / Any Brand'] },
+        ],
+      },
+      shoes: {
+        productLabel: 'Running Shoes / Sneakers',
+        intro: 'Select your footwear needs below so I can find the best price across Myntra, Ajio, Amazon & Flipkart:',
+        questions: [
+          { id: 'q1', question: 'Main Activity', hint: 'Running shoes need midsole cushioning; sneakers focus on style.', allowMultiple: false, options: ['Daily Road Running / Jogging', 'Gym & Cross-Training', 'Casual Everyday Sneakers', 'Walking & All-Day Comfort'] },
+          { id: 'q2', question: 'Budget Range (₹)', hint: 'Helps find genuine branded deals in your range.', allowMultiple: false, options: ['Under ₹2,000', '₹2,000 – ₹4,000', '₹4,000 – ₹7,000', 'Above ₹7,000'] },
+          { id: 'q3', question: 'Gender / Fit Category', hint: 'Ensures accurate sizing results.', allowMultiple: false, options: ['Men', 'Women', 'Unisex', 'Kids'] },
+          { id: 'q4', question: 'Key Comfort & Style Picks', hint: 'Pick any features that matter most.', allowMultiple: true, options: ['Extra Soft Cushioning', 'Breathable Mesh Upper', 'White / Neutral Colors', 'Slip-On / Easy Wear'] },
+          { id: 'q5', question: 'Preferred Brands', hint: 'Select your favorite brands.', allowMultiple: true, options: ['Nike / Adidas', 'Puma / Reebok', 'ASICS / Skechers', 'New Balance / Any Brand'] },
+        ],
+      },
+      ac: {
+        productLabel: 'Air Conditioner (AC)',
+        intro: 'Answer these 5 quick AC questions to match room size, tonnage, and electricity savings:',
+        questions: [
+          { id: 'q1', question: 'Room Size & Tonnage', hint: 'Up to 120 sq ft = 1 Ton; 120–180 sq ft = 1.5 Ton.', allowMultiple: false, options: ['Small Room — 1 Ton', 'Medium Room — 1.5 Ton', 'Large Room — 2 Ton', 'Not sure of tonnage'] },
+          { id: 'q2', question: 'Energy Star Rating', hint: '5-Star saves ~25% more power if used 6+ hours daily.', allowMultiple: false, options: ['5-Star Inverter (Max savings)', '3-Star Inverter (Lower upfront cost)', 'Window AC', 'No preference'] },
+          { id: 'q3', question: 'Budget Range (₹)', hint: 'Includes seasonal bank offers.', allowMultiple: false, options: ['Under ₹30,000', '₹30,000 – ₹40,000', '₹40,000 – ₹50,000', 'Above ₹50,000'] },
+          { id: 'q4', question: 'Must-Have Cooling Features', hint: '100% copper condenser lasts longer & cools faster.', allowMultiple: true, options: ['100% Copper Condenser', 'Convertible 5-in-1 / 6-in-1 Mode', 'Anti-Dust / PM 2.5 Filter', 'Smart Wi-Fi / Voice Control'] },
+          { id: 'q5', question: 'Preferred Brands', hint: 'Select brands with good service in your city.', allowMultiple: true, options: ['LG / Samsung', 'Daikin / Voltas', 'Lloyd / Blue Star', 'Panasonic / Any Brand'] },
+        ],
+      },
+      phone: {
+        productLabel: '5G Smartphone',
+        intro: 'Tap what matters most in your next 5G phone:',
+        questions: [
+          { id: 'q1', question: 'Budget Range (₹)', hint: 'Filters phones within your exact budget.', allowMultiple: false, options: ['Under ₹15,000', '₹15,000 – ₹25,000', '₹25,000 – ₹40,000', 'Above ₹40,000'] },
+          { id: 'q2', question: 'Top Priority', hint: 'Determines chipset vs camera sensor focus.', allowMultiple: false, options: ['Best Camera & Portraits', 'Fast Gaming & Performance', 'All-Rounder Daily Use', 'Compact & Clean Software'] },
+          { id: 'q3', question: 'RAM & Storage', hint: '8GB/128GB is standard; 256GB is great for photos/videos.', allowMultiple: false, options: ['8GB RAM + 128GB', '8GB RAM + 256GB', '12GB RAM + 256GB/512GB', 'No preference'] },
+          { id: 'q4', question: 'Must-Have Features', hint: 'Pick all features you want.', allowMultiple: true, options: ['AMOLED 120Hz Display', '5000mAh+ Battery & Fast Charger', 'OIS Camera Stabilization', 'IP67/IP68 Water Resistance'] },
+          { id: 'q5', question: 'Preferred Brands', hint: 'Choose preferred brands.', allowMultiple: true, options: ['Samsung', 'OnePlus / Nothing', 'iQOO / Realme / POCO', 'Apple iPhone / Motorola / Any'] },
+        ],
+      },
+      skincare: {
+        productLabel: 'Skincare',
+        intro: 'Tell me your skin profile below so I match dermatologist-trusted products:',
+        questions: [
+          { id: 'q1', question: 'Product Type Needed', hint: 'Pick the main product you are shopping for.', allowMultiple: false, options: ['Face Wash / Cleanser', 'Sunscreen (SPF 50)', 'Serum (Vitamin C / Niacinamide)', 'Moisturizer / Complete Routine'] },
+          { id: 'q2', question: 'Your Skin Type', hint: 'Prevents breakouts or dryness.', allowMultiple: false, options: ['Oily / Acne-Prone', 'Dry / Flaky', 'Combination', 'Sensitive / Normal'] },
+          { id: 'q3', question: 'Main Skin Goal', hint: 'Select one or more concerns.', allowMultiple: true, options: ['Acne & Oil Control', 'Dark Spots & Tan Removal', 'Hydration & Barrier Repair', 'Anti-Aging & Glow'] },
+          { id: 'q4', question: 'Budget Per Product (₹)', hint: 'Finds best prices on Nykaa, Amazon & Minimalist.', allowMultiple: false, options: ['Under ₹350', '₹350 – ₹650', '₹650 – ₹1,200', 'Above ₹1,200'] },
+          { id: 'q5', question: 'Preferred Brands', hint: 'Pick trusted brands or keep open.', allowMultiple: true, options: ['Minimalist / The Derma Co', 'Cetaphil / CeraVe', 'Dot & Key / Aqualogica', 'Plum / Neutrogena / Any'] },
+        ],
+      },
+    };
+
+    function matchInstantMcqTemplate(text, attachments) {
+      if (attachments && attachments.length > 0) return null;
+      const t = text.toLowerCase().trim();
+      if (t.length > 55 || t.includes('my preferences:') || /\d{4,}/.test(t)) return null;
+
+      if (/\blaptop\b|\bmacbook\b/.test(t)) return INSTANT_MCQS.laptop;
+      if (/\bwashing machine\b/.test(t)) return INSTANT_MCQS.washing;
+      if (/\bshoe\b|\bshoes\b|\bsneaker\b|\bsneakers\b|\brunning\b/.test(t)) return INSTANT_MCQS.shoes;
+      if (/\bair conditioner\b|\b\bac\b\b|\bsplit ac\b/.test(t)) return INSTANT_MCQS.ac;
+      if (/\bsmartphone\b|\b5g phone\b|\bmobile phone\b|\bphone\b/.test(t)) return INSTANT_MCQS.phone;
+      if (/\bskincare\b|\bsunscreen\b|\bface wash\b|\bmoisturizer\b/.test(t)) return INSTANT_MCQS.skincare;
+      return null;
+    }
+
+    // =========================================================================
+    // 1. SPOKEN AI SUGGESTIONS (Text-to-Speech)
+    // =========================================================================
+    let autoSpeakEnabled = false;
+    let activeSpeakBtn = null;
+
+    const voiceToggleBtn = document.getElementById('voiceToggleBtn');
+    const voiceToggleIcon = document.getElementById('voiceToggleIcon');
+    const voiceToggleLabel = document.getElementById('voiceToggleLabel');
+
+    voiceToggleBtn.addEventListener('click', () => {
+      autoSpeakEnabled = !autoSpeakEnabled;
+      if (autoSpeakEnabled) {
+        voiceToggleIcon.textContent = '🔊';
+        voiceToggleLabel.textContent = 'Voice: On';
+        voiceToggleBtn.className = 'text-xs px-2.5 py-1.5 rounded-lg bg-emerald-950/90 border border-emerald-600/80 text-emerald-200 transition flex items-center gap-1.5';
+      } else {
+        voiceToggleIcon.textContent = '🔇';
+        voiceToggleLabel.textContent = 'Voice: Off';
+        voiceToggleBtn.className = 'text-xs px-2.5 py-1.5 rounded-lg bg-violet-950/70 hover:bg-violet-900/80 border border-violet-800/70 text-violet-200 transition flex items-center gap-1.5';
+        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      }
+    });
+
+    function cleanMarkdownForSpeech(md) {
+      return md
+        .replace(/\|[\s\S]*?\|/g, ' ')
+        .replace(/https?:\/\/\S+/g, '')
+        .replace(/[#*_`>\[\]()]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function speakText(rawText, btnEl = null) {
+      if (!('speechSynthesis' in window)) {
+        alert('Spoken audio is not supported in this browser.');
+        return;
+      }
+
+      if (window.speechSynthesis.speaking && activeSpeakBtn === btnEl) {
+        window.speechSynthesis.cancel();
+        if (btnEl) btnEl.textContent = '🔊 Listen';
+        activeSpeakBtn = null;
+        return;
+      }
+
+      window.speechSynthesis.cancel();
+      if (activeSpeakBtn) activeSpeakBtn.textContent = '🔊 Listen';
+
+      const spoken = cleanMarkdownForSpeech(rawText);
+      if (!spoken) return;
+
+      const utterance = new SpeechSynthesisUtterance(spoken);
+      utterance.lang = 'en-IN';
+      utterance.rate = 1.05;
+
+      if (btnEl) {
+        btnEl.textContent = '⏹ Stop';
+        activeSpeakBtn = btnEl;
+      }
+
+      utterance.onend = () => {
+        if (btnEl) btnEl.textContent = '🔊 Listen';
+        if (activeSpeakBtn === btnEl) activeSpeakBtn = null;
+      };
+      utterance.onerror = () => {
+        if (btnEl) btnEl.textContent = '🔊 Listen';
+        if (activeSpeakBtn === btnEl) activeSpeakBtn = null;
+      };
+
+      window.speechSynthesis.speak(utterance);
+    }
+    window.speakText = speakText;
+
+    // =========================================================================
+    // 2. FAST FILE UPLOAD HANDLER (Photos & PDFs)
+    // =========================================================================
+    let pendingAttachments = [];
+
+    function renderAttachmentPreviews() {
+      attachmentPreviewBar.innerHTML = '';
+      if (pendingAttachments.length === 0) {
+        attachmentPreviewBar.classList.add('hidden');
+        return;
+      }
+      attachmentPreviewBar.classList.remove('hidden');
+
+      pendingAttachments.forEach((att, idx) => {
+        const pill = document.createElement('div');
+        pill.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#1b1433] border border-violet-700/70 text-xs text-violet-100';
+
+        if (att.mimeType.startsWith('image/') && att.previewUrl) {
+          const img = document.createElement('img');
+          img.src = att.previewUrl;
+          img.className = 'w-7 h-7 rounded object-cover border border-violet-600';
+          pill.appendChild(img);
+        } else {
+          const icon = document.createElement('span');
+          icon.textContent = att.mimeType === 'application/pdf' ? '📄' : '🎙️';
+          pill.appendChild(icon);
+        }
+
+        const label = document.createElement('span');
+        label.className = 'max-w-[140px] truncate';
+        label.textContent = att.name;
+        pill.appendChild(label);
+
+        const removeBtn = document.createElement('button');
+        removeBtn.type = 'button';
+        removeBtn.className = 'text-slate-400 hover:text-rose-400 font-bold ml-1';
+        removeBtn.textContent = '✕';
+        removeBtn.addEventListener('click', () => {
+          pendingAttachments.splice(idx, 1);
+          renderAttachmentPreviews();
+        });
+        pill.appendChild(removeBtn);
+
+        attachmentPreviewBar.appendChild(pill);
+      });
+    }
+
+    function compressImageToBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const maxDim = 960; // Compact 960px size for fast mobile upload & AI vision
+            let { width, height } = img;
+            if (width > maxDim || height > maxDim) {
+              if (width > height) {
+                height = Math.round((height * maxDim) / width);
+                width = maxDim;
+              } else {
+                width = Math.round((width * maxDim) / height);
+                height = maxDim;
+              }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, width, height);
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.75);
+            resolve({
+              name: file.name || 'photo.jpg',
+              mimeType: 'image/jpeg',
+              data: dataUrl.split(',')[1],
+              previewUrl: dataUrl,
+            });
+          };
+          img.onerror = reject;
+          img.src = reader.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function readFileAsBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const dataUrl = reader.result;
+          resolve({
+            name: file.name,
+            mimeType: file.type || 'application/pdf',
+            data: dataUrl.split(',')[1],
+            previewUrl: null,
+          });
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handleFilesSelected(fileList) {
+      const files = Array.from(fileList || []).slice(0, 3);
+      for (const file of files) {
+        if (pendingAttachments.length >= 3) break;
+        if (file.size > 9 * 1024 * 1024) {
+          alert(`"${file.name}" is larger than 9 MB. Please upload a smaller photo or PDF.`);
+          continue;
+        }
+        try {
+          if (file.type.startsWith('image/')) {
+            pendingAttachments.push(await compressImageToBase64(file));
+          } else if (file.type === 'application/pdf') {
+            pendingAttachments.push(await readFileAsBase64(file));
+          } else {
+            alert('Please upload an image (JPG, PNG, WebP) or a PDF document.');
+          }
+        } catch (err) {
+          console.error('File read error:', err);
+        }
+      }
+      fileInput.value = '';
+      renderAttachmentPreviews();
+    }
+
+    fileInput.addEventListener('change', (e) => handleFilesSelected(e.target.files));
+
+    userInput.addEventListener('paste', (e) => {
+      const items = e.clipboardData?.items || [];
+      const pastedFiles = [];
+      for (const item of items) {
+        if (item.kind === 'file' && item.type.startsWith('image/')) {
+          const f = item.getAsFile();
+          if (f) pastedFiles.push(f);
+        }
+      }
+      if (pastedFiles.length > 0) handleFilesSelected(pastedFiles);
+    });
+
+    // =========================================================================
+    // 3. RECORD AUDIO & LIVE SPEECH-TO-TEXT
+    // =========================================================================
+    let isRecording = false;
+    let mediaRecorder = null;
+    let audioChunks = [];
+    let speechRecognition = null;
+    let liveTranscript = '';
+    let recordingTimerInterval = null;
+    let recordingSeconds = 0;
+    let discardRecordingOnStop = false;
+
+    const recordingBar = document.getElementById('recordingBar');
+    const recordingTimer = document.getElementById('recordingTimer');
+    const liveTranscriptText = document.getElementById('liveTranscriptText');
+    const micBtn = document.getElementById('micBtn');
+
+    function formatSeconds(sec) {
+      return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+    }
+
+    async function startRecording() {
+      if (isRecording) return;
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        alert('Microphone access is not available in this browser.');
+        return;
+      }
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        isRecording = true;
+        discardRecordingOnStop = false;
+        audioChunks = [];
+        liveTranscript = '';
+        recordingSeconds = 0;
+
+        recordingBar.classList.remove('hidden');
+        recordingTimer.textContent = '0:00';
+        liveTranscriptText.textContent = 'Speak your product or suggestion clearly...';
+        micBtn.className = 'p-3 rounded-xl bg-rose-600 border border-rose-400 text-white animate-pulse transition shrink-0';
+
+        recordingTimerInterval = setInterval(() => {
+          recordingSeconds++;
+          recordingTimer.textContent = formatSeconds(recordingSeconds);
+          if (recordingSeconds >= 60) finishAndSendRecording();
+        }, 1000);
+
+        const mimeType = MediaRecorder.isTypeSupported('audio/webm')
+          ? 'audio/webm'
+          : MediaRecorder.isTypeSupported('audio/mp4')
+          ? 'audio/mp4'
+          : '';
+
+        mediaRecorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+        mediaRecorder.ondataavailable = (e) => {
+          if (e.data && e.data.size > 0) audioChunks.push(e.data);
+        };
+
+        mediaRecorder.onstop = async () => {
+          stream.getTracks().forEach((t) => t.stop());
+          clearInterval(recordingTimerInterval);
+          isRecording = false;
+          recordingBar.classList.add('hidden');
+          micBtn.className = 'p-3 rounded-xl bg-[#191333] hover:bg-violet-900/70 border border-violet-900/70 text-violet-200 transition shrink-0';
+
+          if (discardRecordingOnStop) return;
+
+          const spokenWords = liveTranscript.trim();
+          const typedWords = userInput.value.trim();
+
+          if (spokenWords) {
+            sendMessage(typedWords ? `${typedWords} ${spokenWords}` : spokenWords);
+          } else if (audioChunks.length > 0) {
+            const finalMime = mediaRecorder.mimeType || 'audio/webm';
+            const blob = new Blob(audioChunks, { type: finalMime });
+            const reader = new FileReader();
+            reader.onload = () => {
+              pendingAttachments.push({
+                name: 'voice-message.webm',
+                mimeType: finalMime.split(';')[0],
+                data: reader.result.split(',')[1],
+                previewUrl: null,
+              });
+              sendMessage(typedWords || '🎙️ Voice message');
+            };
+            reader.readAsDataURL(blob);
+          }
+        };
+
+        mediaRecorder.start();
+
+        const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (SpeechRec) {
+          speechRecognition = new SpeechRec();
+          speechRecognition.lang = 'en-IN';
+          speechRecognition.continuous = true;
+          speechRecognition.interimResults = true;
+
+          speechRecognition.onresult = (event) => {
+            let transcript = '';
+            for (let i = 0; i < event.results.length; i++) {
+              transcript += event.results[i][0].transcript;
+            }
+            liveTranscript = transcript;
+            if (transcript.trim()) liveTranscriptText.textContent = `"${transcript.trim()}"`;
+          };
+          speechRecognition.onerror = () => {};
+          try { speechRecognition.start(); } catch (e) {}
+        }
+      } catch (err) {
+        isRecording = false;
+        alert('Please allow microphone permission in your browser settings to record voice.');
+      }
+    }
+
+    function stopMediaAndSpeech() {
+      if (speechRecognition) {
+        try { speechRecognition.stop(); } catch (e) {}
+        speechRecognition = null;
+      }
+      if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+        mediaRecorder.stop();
+      }
+    }
+
+    function cancelRecording() {
+      discardRecordingOnStop = true;
+      stopMediaAndSpeech();
+    }
+
+    function finishAndSendRecording() {
+      discardRecordingOnStop = false;
+      stopMediaAndSpeech();
+    }
+
+    function toggleRecording() {
+      if (isRecording) finishAndSendRecording();
+      else startRecording();
+    }
+    window.toggleRecording = toggleRecording;
+    window.cancelRecording = cancelRecording;
+    window.finishAndSendRecording = finishAndSendRecording;
+
+    // =========================================================================
+    // 4. PROGRESSIVE STREAMING UI & MCQ CARD BUILDER
+    // =========================================================================
+    let activeProductContext = '';
 
     function setActiveStep(stepNum) {
       for (let i = 1; i <= 3; i++) {
@@ -264,108 +756,274 @@
       chatContainer.scrollTop = chatContainer.scrollHeight;
     }
 
-    function retireOldOptionBars() {
-      document.querySelectorAll('.dynamic-options-bar').forEach((bar) => {
-        bar.classList.add('opacity-45', 'pointer-events-none');
+    function lockOldInteractiveBlocks() {
+      document.querySelectorAll('.mcq-card, .dynamic-options-bar').forEach((el) => {
+        el.classList.add('opacity-60', 'pointer-events-none');
       });
-      activeSelectedChips.clear();
     }
 
-    function appendUserMessage(text) {
+    function appendUserMessage(text, attachments = []) {
       const starterChips = document.getElementById('starterChips');
       if (starterChips) starterChips.remove();
-      retireOldOptionBars();
+      lockOldInteractiveBlocks();
 
       const wrapper = document.createElement('div');
       wrapper.className = 'flex justify-end';
-      wrapper.innerHTML = `
-        <div class="max-w-[80%] bg-violet-600 text-white rounded-2xl rounded-tr-sm px-4 py-3 text-sm shadow-md shadow-violet-950/50">
-          ${DOMPurify.sanitize(text)}
-        </div>
-      `;
-      messagesEl.appendChild(wrapper);
-      scrollToBottom();
-    }
 
-    function appendLoadingIndicator() {
-      const id = 'loading-' + Date.now();
-      const wrapper = document.createElement('div');
-      wrapper.id = id;
-      wrapper.className = 'flex items-start gap-3';
-      wrapper.innerHTML = `
-        <div class="w-8 h-8 shrink-0 rounded-lg bg-gradient-to-br from-violet-500 to-fuchsia-600 flex items-center justify-center text-xs font-bold text-white shadow">
-          SB
-        </div>
-        <div class="bg-[#130f26] border border-violet-900/60 rounded-2xl rounded-tl-sm px-4 py-3 text-sm text-violet-200 flex items-center gap-3">
-          <span class="w-2.5 h-2.5 rounded-full bg-violet-400 animate-ping"></span>
-          <span>SmartBuy is analyzing your needs &amp; scanning websites...</span>
-        </div>
-      `;
-      messagesEl.appendChild(wrapper);
-      scrollToBottom();
-      return id;
-    }
+      const bubble = document.createElement('div');
+      bubble.className = 'max-w-[85%] bg-violet-600 text-white rounded-2xl rounded-tr-sm px-4 py-3 text-sm shadow-md shadow-violet-950/50 space-y-2';
 
-    function buildInteractiveOptionsBar(options) {
-      const container = document.createElement('div');
-      container.className = 'dynamic-options-bar space-y-2.5 pt-1';
-
-      const hint = document.createElement('div');
-      hint.className = 'text-[11px] text-violet-300/75';
-      hint.textContent = 'Tap one or more options below (or type your own answer):';
-      container.appendChild(hint);
-
-      const chipRow = document.createElement('div');
-      chipRow.className = 'flex flex-wrap items-center gap-2';
-
-      const sendSelectedBtn = document.createElement('button');
-      sendSelectedBtn.type = 'button';
-      sendSelectedBtn.className = 'hidden text-xs px-3.5 py-2 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-semibold shadow transition';
-
-      function updateSendSelectedButton() {
-        if (activeSelectedChips.size > 0) {
-          sendSelectedBtn.classList.remove('hidden');
-          sendSelectedBtn.textContent = `Send Selected (${activeSelectedChips.size}) →`;
-        } else {
-          sendSelectedBtn.classList.add('hidden');
-        }
+      if (attachments.length > 0) {
+        const attRow = document.createElement('div');
+        attRow.className = 'flex flex-wrap gap-2';
+        attachments.forEach((att) => {
+          if (att.mimeType.startsWith('image/') && att.previewUrl) {
+            const img = document.createElement('img');
+            img.src = att.previewUrl;
+            img.className = 'max-h-36 rounded-lg border border-violet-300/50 object-contain bg-black/20';
+            attRow.appendChild(img);
+          } else {
+            const badge = document.createElement('div');
+            badge.className = 'text-xs px-2.5 py-1 rounded-lg bg-violet-800/80 border border-violet-400/40';
+            badge.textContent = `${att.mimeType === 'application/pdf' ? '📄' : '🎙️'} ${att.name}`;
+            attRow.appendChild(badge);
+          }
+        });
+        bubble.appendChild(attRow);
       }
 
-      sendSelectedBtn.addEventListener('click', () => {
-        const chosen = Array.from(activeSelectedChips).join(', ');
-        const extraText = userInput.value.trim();
-        const combined = extraText ? `${chosen} — ${extraText}` : chosen;
-        sendMessage(combined);
+      if (text) {
+        const textEl = document.createElement('div');
+        textEl.className = 'whitespace-pre-line';
+        textEl.textContent = text;
+        bubble.appendChild(textEl);
+      }
+
+      wrapper.appendChild(bubble);
+      messagesEl.appendChild(wrapper);
+      scrollToBottom();
+    }
+
+    function renderProductCardsGrid(products) {
+      const grid = document.createElement('div');
+      grid.className = 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3';
+
+      products.slice(0, 6).forEach((p) => {
+        const card = document.createElement('a');
+        card.href = p.link;
+        card.target = '_blank';
+        card.rel = 'noopener noreferrer';
+        card.className = 'group bg-[#130f26] border border-violet-900/60 hover:border-violet-500 rounded-xl p-3.5 flex flex-col justify-between transition shadow';
+
+        card.innerHTML = `
+          <div>
+            ${p.imageUrl ? `<img src="${DOMPurify.sanitize(p.imageUrl)}" alt="" loading="lazy" class="w-full h-32 object-contain bg-white rounded-lg p-2 mb-3" />` : ''}
+            <div class="text-xs font-semibold text-violet-400 uppercase tracking-wide">${DOMPurify.sanitize(p.source)}</div>
+            <div class="text-sm font-medium text-slate-100 line-clamp-2 mt-1 group-hover:text-violet-300">${DOMPurify.sanitize(p.title)}</div>
+          </div>
+          <div class="mt-3 pt-2 border-t border-violet-950/80 flex items-center justify-between">
+            <span class="text-base font-bold text-emerald-400">${DOMPurify.sanitize(p.price)}</span>
+            <span class="text-xs text-slate-400 group-hover:text-violet-200">Open Site ↗</span>
+          </div>
+        `;
+        grid.appendChild(card);
       });
+      return grid;
+    }
+
+    function buildMcqCard(questions, productLabel = '') {
+      const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
+      const selections = {};
+      questions.forEach((q, idx) => {
+        selections[q.id || `q${idx + 1}`] = new Set();
+      });
+
+      const card = document.createElement('div');
+      card.className = 'mcq-card bg-[#120d24] border border-violet-800/70 rounded-2xl p-4 sm:p-5 space-y-4 shadow-lg';
+
+      const topBar = document.createElement('div');
+      topBar.className = 'flex items-center justify-between border-b border-violet-900/70 pb-3';
+
+      const titleLabel = document.createElement('div');
+      titleLabel.className = 'text-xs font-semibold uppercase tracking-wider text-violet-300';
+      titleLabel.textContent = `Product Questionnaire (${questions.length} MCQs)`;
+
+      const progressBadge = document.createElement('div');
+      progressBadge.className = 'text-xs px-2.5 py-1 rounded-full bg-violet-950 border border-violet-800 text-violet-200';
+      progressBadge.textContent = `0 / ${questions.length} answered`;
+
+      topBar.appendChild(titleLabel);
+      topBar.appendChild(progressBadge);
+      card.appendChild(topBar);
+
+      const questionList = document.createElement('div');
+      questionList.className = 'space-y-4';
+
+      const submitBtn = document.createElement('button');
+      const extraInput = document.createElement('input');
+
+      function updateProgress() {
+        let answeredCount = 0;
+        questions.forEach((q, idx) => {
+          const qId = q.id || `q${idx + 1}`;
+          if (selections[qId].size > 0) answeredCount++;
+        });
+        progressBadge.textContent = `${answeredCount} / ${questions.length} answered`;
+        if (answeredCount === questions.length) {
+          progressBadge.className = 'text-xs px-2.5 py-1 rounded-full bg-emerald-950 border border-emerald-700 text-emerald-300 font-medium';
+        } else {
+          progressBadge.className = 'text-xs px-2.5 py-1 rounded-full bg-violet-950 border border-violet-800 text-violet-200';
+        }
+        submitBtn.disabled = !(answeredCount > 0 || extraInput.value.trim().length > 0);
+      }
+
+      questions.forEach((q, idx) => {
+        const qId = q.id || `q${idx + 1}`;
+        const qBlock = document.createElement('div');
+        qBlock.className = 'bg-[#171130] border border-violet-900/60 rounded-xl p-3.5 space-y-2.5';
+
+        const qHeader = document.createElement('div');
+        qHeader.className = 'flex items-start justify-between gap-2';
+
+        const qTitle = document.createElement('div');
+        qTitle.className = 'text-sm font-semibold text-white leading-snug';
+        qTitle.textContent = `Q${idx + 1}. ${q.question}`;
+
+        const modeTag = document.createElement('span');
+        modeTag.className = 'shrink-0 text-[10px] px-2 py-0.5 rounded-full bg-violet-950 border border-violet-800/80 text-violet-300';
+        modeTag.textContent = q.allowMultiple ? 'Pick 1 or more' : 'Pick 1';
+
+        qHeader.appendChild(qTitle);
+        qHeader.appendChild(modeTag);
+        qBlock.appendChild(qHeader);
+
+        if (q.hint) {
+          const hintEl = document.createElement('div');
+          hintEl.className = 'text-xs text-slate-400';
+          hintEl.textContent = q.hint;
+          qBlock.appendChild(hintEl);
+        }
+
+        const optionsGrid = document.createElement('div');
+        optionsGrid.className = 'grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1';
+
+        const optionButtons = [];
+
+        (q.options || []).forEach((optText, optIdx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'text-left text-xs sm:text-sm px-3 py-2.5 rounded-xl bg-[#100c22] hover:bg-violet-950/90 border border-violet-900/70 text-slate-200 transition flex items-center gap-2.5';
+
+          const letterBox = document.createElement('span');
+          letterBox.className = 'w-6 h-6 shrink-0 rounded-lg bg-violet-950/90 border border-violet-800 text-violet-300 text-xs font-bold flex items-center justify-center';
+          letterBox.textContent = letters[optIdx] || String(optIdx + 1);
+
+          const textSpan = document.createElement('span');
+          textSpan.className = 'leading-snug';
+          textSpan.textContent = optText;
+
+          btn.appendChild(letterBox);
+          btn.appendChild(textSpan);
+          optionButtons.push({ btn, letterBox, optText, optIdx });
+
+          btn.addEventListener('click', () => {
+            const set = selections[qId];
+            if (!q.allowMultiple) {
+              const wasSelected = set.has(optText);
+              set.clear();
+              if (!wasSelected) set.add(optText);
+            } else {
+              if (set.has(optText)) set.delete(optText);
+              else set.add(optText);
+            }
+
+            optionButtons.forEach((item) => {
+              const active = set.has(item.optText);
+              if (active) {
+                item.btn.className = 'text-left text-xs sm:text-sm px-3 py-2.5 rounded-xl bg-violet-600/30 border border-violet-400 text-white font-medium shadow transition flex items-center gap-2.5';
+                item.letterBox.className = 'w-6 h-6 shrink-0 rounded-lg bg-violet-500 border border-violet-300 text-white text-xs font-bold flex items-center justify-center';
+                item.letterBox.textContent = '✓';
+              } else {
+                item.btn.className = 'text-left text-xs sm:text-sm px-3 py-2.5 rounded-xl bg-[#100c22] hover:bg-violet-950/90 border border-violet-900/70 text-slate-200 transition flex items-center gap-2.5';
+                item.letterBox.className = 'w-6 h-6 shrink-0 rounded-lg bg-violet-950/90 border border-violet-800 text-violet-300 text-xs font-bold flex items-center justify-center';
+                item.letterBox.textContent = letters[item.optIdx] || String(item.optIdx + 1);
+              }
+            });
+
+            updateProgress();
+          });
+
+          optionsGrid.appendChild(btn);
+        });
+
+        qBlock.appendChild(optionsGrid);
+        questionList.appendChild(qBlock);
+      });
+
+      card.appendChild(questionList);
+
+      extraInput.type = 'text';
+      extraInput.placeholder = 'Optional: Add any extra requirement (or use the 🎙️ Mic below to speak)...';
+      extraInput.className = 'w-full bg-[#191333] border border-violet-900/70 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-white focus:outline-none focus:border-violet-500 placeholder-slate-400';
+      extraInput.addEventListener('input', updateProgress);
+      card.appendChild(extraInput);
+
+      const actionsRow = document.createElement('div');
+      actionsRow.className = 'flex flex-col sm:flex-row gap-2.5 pt-1';
+
+      submitBtn.type = 'button';
+      submitBtn.disabled = true;
+      submitBtn.className = 'flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-500 hover:to-fuchsia-500 disabled:opacity-40 disabled:cursor-not-allowed text-white text-sm font-semibold shadow-md transition';
+      submitBtn.textContent = 'Submit Answers & Scan Websites →';
+
+      submitBtn.addEventListener('click', () => {
+        const lines = [];
+        questions.forEach((q, idx) => {
+          const qId = q.id || `q${idx + 1}`;
+          const picked = Array.from(selections[qId]);
+          if (picked.length > 0) lines.push(`• ${q.question} → ${picked.join(', ')}`);
+        });
+        const extra = extraInput.value.trim();
+        if (extra) lines.push(`• Extra preference → ${extra}`);
+        if (lines.length > 0) {
+          const header = productLabel || activeProductContext ? `Product: ${productLabel || activeProductContext}\n` : '';
+          sendMessage(`${header}My preferences:\n${lines.join('\n')}`);
+        }
+      });
+
+      const skipBtn = document.createElement('button');
+      skipBtn.type = 'button';
+      skipBtn.className = 'sm:w-auto py-3 px-4 rounded-xl bg-violet-950/70 hover:bg-violet-900/80 border border-violet-800/70 text-violet-200 text-xs sm:text-sm transition';
+      skipBtn.textContent = 'Not sure — Pick Best for Me';
+      skipBtn.addEventListener('click', () => {
+        const prefix = productLabel || activeProductContext ? `For ${productLabel || activeProductContext}: ` : '';
+        sendMessage(`${prefix}My preferences:\n• Recommend the best overall value picks across top Indian shopping sites.`);
+      });
+
+      actionsRow.appendChild(submitBtn);
+      actionsRow.appendChild(skipBtn);
+      card.appendChild(actionsRow);
+
+      return card;
+    }
+
+    function buildFollowUpButtons(options) {
+      const container = document.createElement('div');
+      container.className = 'dynamic-options-bar flex flex-wrap gap-2 pt-1';
 
       options.forEach((optText) => {
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = 'text-xs px-3.5 py-2 rounded-full bg-[#191333] hover:bg-violet-900/60 border border-violet-800/70 text-violet-200 transition flex items-center gap-1.5';
+        btn.className = 'text-xs px-3.5 py-2 rounded-full bg-[#191333] hover:bg-violet-900/60 border border-violet-800/70 text-violet-200 transition';
         btn.textContent = optText;
-
-        btn.addEventListener('click', () => {
-          if (activeSelectedChips.has(optText)) {
-            activeSelectedChips.delete(optText);
-            btn.className = 'text-xs px-3.5 py-2 rounded-full bg-[#191333] hover:bg-violet-900/60 border border-violet-800/70 text-violet-200 transition flex items-center gap-1.5';
-            btn.textContent = optText;
-          } else {
-            activeSelectedChips.add(optText);
-            btn.className = 'text-xs px-3.5 py-2 rounded-full bg-violet-600 border border-violet-400 text-white font-medium shadow transition flex items-center gap-1.5';
-            btn.textContent = `✓ ${optText}`;
-          }
-          updateSendSelectedButton();
-        });
-
-        chipRow.appendChild(btn);
+        btn.addEventListener('click', () => sendMessage(optText));
+        container.appendChild(btn);
       });
 
-      chipRow.appendChild(sendSelectedBtn);
-      container.appendChild(chipRow);
       return container;
     }
 
-    function appendAIMessage(replyMarkdown, products = [], searchQueryUsed = null, suggestedOptions = []) {
+    function appendAIMessage(replyMarkdown, products = [], searchQueryUsed = null, suggestedOptions = [], mcqQuestions = [], skipProductGrid = false, productLabel = '') {
       const outer = document.createElement('div');
       outer.className = 'flex items-start gap-3';
 
@@ -376,82 +1034,223 @@
       const wrapper = document.createElement('div');
       wrapper.className = 'space-y-3.5 flex-1 min-w-0';
 
-      if (searchQueryUsed) {
+      if (!skipProductGrid && searchQueryUsed) {
         setActiveStep(3);
         const badge = document.createElement('div');
         badge.className = 'inline-flex items-center gap-2 text-xs px-3 py-1.5 rounded-full bg-violet-950/80 border border-violet-700/60 text-violet-200';
         badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span><span>Scanned websites for:</span> <strong class="text-white">"${DOMPurify.sanitize(searchQueryUsed)}"</strong>`;
         wrapper.appendChild(badge);
-      } else {
+      } else if (mcqQuestions && mcqQuestions.length > 0) {
         setActiveStep(2);
       }
 
-      if (products && products.length > 0) {
-        const grid = document.createElement('div');
-        grid.className = 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3';
-
-        products.slice(0, 6).forEach((p) => {
-          const card = document.createElement('a');
-          card.href = p.link;
-          card.target = '_blank';
-          card.rel = 'noopener noreferrer';
-          card.className = 'group bg-[#130f26] border border-violet-900/60 hover:border-violet-500 rounded-xl p-3.5 flex flex-col justify-between transition shadow';
-
-          card.innerHTML = `
-            <div>
-              ${p.imageUrl ? `<img src="${DOMPurify.sanitize(p.imageUrl)}" alt="" class="w-full h-32 object-contain bg-white rounded-lg p-2 mb-3" />` : ''}
-              <div class="text-xs font-semibold text-violet-400 uppercase tracking-wide">${DOMPurify.sanitize(p.source)}</div>
-              <div class="text-sm font-medium text-slate-100 line-clamp-2 mt-1 group-hover:text-violet-300">${DOMPurify.sanitize(p.title)}</div>
-            </div>
-            <div class="mt-3 pt-2 border-t border-violet-950/80 flex items-center justify-between">
-              <span class="text-base font-bold text-emerald-400">${DOMPurify.sanitize(p.price)}</span>
-              <span class="text-xs text-slate-400 group-hover:text-violet-200">Open Site ↗</span>
-            </div>
-          `;
-          grid.appendChild(card);
-        });
-        wrapper.appendChild(grid);
+      if (!skipProductGrid && products && products.length > 0) {
+        wrapper.appendChild(renderProductCardsGrid(products));
       }
 
-      const textBubble = document.createElement('div');
-      textBubble.className = 'bg-[#130f26] border border-violet-900/60 rounded-2xl rounded-tl-sm px-5 py-4 text-sm text-slate-200 prose max-w-none shadow';
-      textBubble.innerHTML = DOMPurify.sanitize(marked.parse(replyMarkdown));
-      wrapper.appendChild(textBubble);
+      let listenBtnRef = null;
+      if (replyMarkdown) {
+        const textBubble = document.createElement('div');
+        textBubble.className = 'bg-[#130f26] border border-violet-900/60 rounded-2xl rounded-tl-sm px-5 py-4 text-sm text-slate-200 shadow space-y-2.5';
+
+        const bubbleTop = document.createElement('div');
+        bubbleTop.className = 'flex items-center justify-between border-b border-violet-950/80 pb-2';
+
+        const tag = document.createElement('span');
+        tag.className = 'text-[11px] font-semibold text-violet-300';
+        tag.textContent = 'SmartBuy Assistant';
+
+        const listenBtn = document.createElement('button');
+        listenBtn.type = 'button';
+        listenBtn.className = 'text-[11px] px-2.5 py-0.5 rounded-full bg-violet-950 hover:bg-violet-900 border border-violet-800 text-violet-200 transition';
+        listenBtn.textContent = '🔊 Listen';
+        listenBtn.addEventListener('click', () => speakText(replyMarkdown, listenBtn));
+        listenBtnRef = listenBtn;
+
+        bubbleTop.appendChild(tag);
+        bubbleTop.appendChild(listenBtn);
+        textBubble.appendChild(bubbleTop);
+
+        const bodyProse = document.createElement('div');
+        bodyProse.className = 'prose max-w-none';
+        bodyProse.innerHTML = DOMPurify.sanitize(marked.parse(replyMarkdown));
+        textBubble.appendChild(bodyProse);
+
+        wrapper.appendChild(textBubble);
+      }
+
+      if (mcqQuestions && mcqQuestions.length > 0) {
+        wrapper.appendChild(buildMcqCard(mcqQuestions, productLabel));
+      }
 
       if (suggestedOptions && suggestedOptions.length > 0) {
-        wrapper.appendChild(buildInteractiveOptionsBar(suggestedOptions));
+        wrapper.appendChild(buildFollowUpButtons(suggestedOptions));
       }
 
       outer.appendChild(avatar);
       outer.appendChild(wrapper);
       messagesEl.appendChild(outer);
       scrollToBottom();
+
+      if (autoSpeakEnabled && replyMarkdown) {
+        speakText(replyMarkdown, listenBtnRef);
+      }
     }
 
     async function sendMessage(text) {
-      if (!text.trim()) return;
-      appendUserMessage(text);
+      const cleanText = (text || '').trim();
+      const attachmentsToSend = [...pendingAttachments];
+
+      if (!cleanText && attachmentsToSend.length === 0) return;
+
+      appendUserMessage(cleanText, attachmentsToSend);
       userInput.value = '';
+      pendingAttachments = [];
+      renderAttachmentPreviews();
+
+      // 0ms Instant Client-Side MCQ Match (zero network wait for popular categories)
+      const instantTemplate = matchInstantMcqTemplate(cleanText, attachmentsToSend);
+      if (instantTemplate) {
+        activeProductContext = instantTemplate.productLabel;
+        appendAIMessage(instantTemplate.intro, [], null, [], instantTemplate.questions, false, instantTemplate.productLabel);
+        return;
+      }
+
+      if (!cleanText.includes('My preferences:') && cleanText.length < 60) {
+        activeProductContext = cleanText;
+      }
+
       sendBtn.disabled = true;
 
-      const loadingId = appendLoadingIndicator();
+      // Progressive streaming message slot
+      const streamOuter = document.createElement('div');
+      streamOuter.className = 'flex items-start gap-3';
+      streamOuter.innerHTML = `
+        <div class="w-8 h-8 shrink-0 rounded-lg bg-gradient-to-br from-violet-500 to-fuchsia-600 flex items-center justify-center text-xs font-bold text-white shadow mt-0.5">
+          SB
+        </div>
+        <div class="stream-slot space-y-3.5 flex-1 min-w-0">
+          <div class="stream-status bg-[#130f26] border border-violet-900/60 rounded-2xl rounded-tl-sm px-4 py-3 text-sm text-violet-200 flex items-center gap-3">
+            <span class="w-2.5 h-2.5 rounded-full bg-violet-400 animate-ping"></span>
+            <span class="stream-status-text">Connecting to SmartBuy Turbo...</span>
+          </div>
+        </div>
+      `;
+      messagesEl.appendChild(streamOuter);
+      scrollToBottom();
+
+      const streamSlot = streamOuter.querySelector('.stream-slot');
+      const statusBox = streamOuter.querySelector('.stream-status');
+      const statusTextEl = streamOuter.querySelector('.stream-status-text');
+      let streamedProductsRendered = false;
 
       try {
         const res = await fetch('/api/chat', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ sessionId, message: text }),
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/x-ndjson',
+          },
+          body: JSON.stringify({
+            sessionId,
+            message: cleanText,
+            attachments: attachmentsToSend.map(({ name, mimeType, data }) => ({
+              name,
+              mimeType,
+              data,
+            })),
+          }),
         });
-        const data = await res.json();
-        document.getElementById(loadingId)?.remove();
 
-        if (data.error) {
-          appendAIMessage(`**Error:** ${data.error}`);
-        } else {
-          appendAIMessage(data.reply, data.products, data.searchQueryUsed, data.suggestedOptions);
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+
+          const lines = buffer.split('\n');
+          buffer = lines.pop();
+
+          for (const line of lines) {
+            if (!line.trim()) continue;
+            const evt = JSON.parse(line);
+
+            if (evt.type === 'status') {
+              statusTextEl.textContent = evt.text;
+              scrollToBottom();
+            } else if (evt.type === 'products' && evt.products && evt.products.length > 0 && !streamedProductsRendered) {
+              streamedProductsRendered = true;
+              setActiveStep(3);
+
+              if (evt.searchQueryUsed) {
+                const badge = document.createElement('div');
+                badge.className = 'inline-flex items-center gap-2 text-xs px-3 py-1.5 rounded-full bg-violet-950/80 border border-violet-700/60 text-violet-200';
+                badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span><span>Scanned websites for:</span> <strong class="text-white">"${DOMPurify.sanitize(evt.searchQueryUsed)}"</strong>`;
+                streamSlot.insertBefore(badge, statusBox);
+              }
+
+              streamSlot.insertBefore(renderProductCardsGrid(evt.products), statusBox);
+              statusTextEl.textContent = 'Building #1 Perfect Match comparison...';
+              scrollToBottom();
+            } else if (evt.type === 'done') {
+              statusBox.remove();
+              if (!streamedProductsRendered) streamOuter.remove();
+
+              if (evt.error) {
+                appendAIMessage(`**Error:** ${evt.error}`);
+              } else if (streamedProductsRendered) {
+                // Append the comparison table & options directly inside the same message bubble
+                let listenBtnRef = null;
+                if (evt.reply) {
+                  const textBubble = document.createElement('div');
+                  textBubble.className = 'bg-[#130f26] border border-violet-900/60 rounded-2xl rounded-tl-sm px-5 py-4 text-sm text-slate-200 shadow space-y-2.5';
+
+                  const bubbleTop = document.createElement('div');
+                  bubbleTop.className = 'flex items-center justify-between border-b border-violet-950/80 pb-2';
+
+                  const tag = document.createElement('span');
+                  tag.className = 'text-[11px] font-semibold text-violet-300';
+                  tag.textContent = 'SmartBuy Assistant';
+
+                  const listenBtn = document.createElement('button');
+                  listenBtn.type = 'button';
+                  listenBtn.className = 'text-[11px] px-2.5 py-0.5 rounded-full bg-violet-950 hover:bg-violet-900 border border-violet-800 text-violet-200 transition';
+                  listenBtn.textContent = '🔊 Listen';
+                  listenBtn.addEventListener('click', () => speakText(evt.reply, listenBtn));
+                  listenBtnRef = listenBtn;
+
+                  bubbleTop.appendChild(tag);
+                  bubbleTop.appendChild(listenBtn);
+                  textBubble.appendChild(bubbleTop);
+
+                  const bodyProse = document.createElement('div');
+                  bodyProse.className = 'prose max-w-none';
+                  bodyProse.innerHTML = DOMPurify.sanitize(marked.parse(evt.reply));
+                  textBubble.appendChild(bodyProse);
+                  streamSlot.appendChild(textBubble);
+                }
+                if (evt.suggestedOptions && evt.suggestedOptions.length > 0) {
+                  streamSlot.appendChild(buildFollowUpButtons(evt.suggestedOptions));
+                }
+                scrollToBottom();
+                if (autoSpeakEnabled && evt.reply) speakText(evt.reply, listenBtnRef);
+              } else {
+                appendAIMessage(
+                  evt.reply,
+                  evt.products,
+                  evt.searchQueryUsed,
+                  evt.suggestedOptions,
+                  evt.mcqQuestions
+                );
+              }
+            }
+          }
         }
       } catch (err) {
-        document.getElementById(loadingId)?.remove();
+        streamOuter.remove();
         appendAIMessage('**Connection Error:** Could not reach the server. Please try again in a moment.');
       } finally {
         sendBtn.disabled = false;
@@ -463,27 +1262,18 @@
 
     chatForm.addEventListener('submit', (e) => {
       e.preventDefault();
-      const typed = userInput.value.trim();
-      const chosen = Array.from(activeSelectedChips).join(', ');
-      if (chosen && typed) {
-        sendMessage(`${chosen} — ${typed}`);
-      } else if (chosen) {
-        sendMessage(chosen);
-      } else {
-        sendMessage(typed);
-      }
+      sendMessage(userInput.value);
     });
 
     document.getElementById('newChatBtn').addEventListener('click', async () => {
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
       try {
         await fetch('/api/reset', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ sessionId }),
         });
-      } catch (e) {
-        // Ignore reset errors
-      }
+      } catch (e) {}
       location.reload();
     });
   </script>
