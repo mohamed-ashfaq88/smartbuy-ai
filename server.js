@@ -13,23 +13,26 @@ app.use(express.json());
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 app.use(express.static(path.join(__dirname, 'public')));
 
-// --- Automatic App Icon Generator (192x192 & 512x512 PNG for Android/iOS) ---
-const crcTable = (() => {
-  const table = new Uint32Array(256);
+// --- Lazy App Icon Generator (Only builds icons when requested so server boots fast) ---
+let crcTable = null;
+function getCrcTable() {
+  if (crcTable) return crcTable;
+  crcTable = new Uint32Array(256);
   for (let n = 0; n < 256; n++) {
     let c = n;
     for (let k = 0; k < 8; k++) {
       c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
     }
-    table[n] = c;
+    crcTable[n] = c;
   }
-  return table;
-})();
+  return crcTable;
+}
 
 function crc32(buf) {
+  const table = getCrcTable();
   let c = 0xffffffff;
   for (let i = 0; i < buf.length; i++) {
-    c = crcTable[(c ^ buf[i]) & 0xff] ^ (c >>> 8);
+    c = table[(c ^ buf[i]) & 0xff] ^ (c >>> 8);
   }
   return (c ^ 0xffffffff) >>> 0;
 }
@@ -56,12 +59,10 @@ function generateAppIconPng(size) {
       const nx = x / size;
       const t = (nx + ny) / 2;
 
-      // Royal purple to fuchsia gradient background
       let r = Math.round(109 + (192 - 109) * t);
       let g = Math.round(40 + (38 - 40) * t);
       let b = Math.round(217 + (211 - 217) * t);
 
-      // White shopping bag emblem
       const inBagBody = nx >= 0.30 && nx <= 0.70 && ny >= 0.38 && ny <= 0.74;
       const dx = nx - 0.50;
       const dy = ny - 0.38;
@@ -97,99 +98,82 @@ function generateAppIconPng(size) {
   ]);
 }
 
-const icon192 = generateAppIconPng(192);
-const icon512 = generateAppIconPng(512);
+let icon192 = null;
+let icon512 = null;
 
 app.get('/icon-192.png', (req, res) => {
+  if (!icon192) icon192 = generateAppIconPng(192);
   res.setHeader('Content-Type', 'image/png');
   res.setHeader('Cache-Control', 'public, max-age=86400');
   res.send(icon192);
 });
 
 app.get('/icon-512.png', (req, res) => {
+  if (!icon512) icon512 = generateAppIconPng(512);
   res.setHeader('Content-Type', 'image/png');
   res.setHeader('Cache-Control', 'public, max-age=86400');
   res.send(icon512);
 });
 
-// Lightweight endpoint for UptimeRobot to keep free Render server awake
+// Keep-alive health check for UptimeRobot
 app.get('/health', (req, res) => {
   res.status(200).send('ok');
 });
 
-// Serves Google Play Digital Asset Links so the app runs full-screen without a URL bar
+// Google Play Digital Asset Links
 app.get('/.well-known/assetlinks.json', (req, res) => {
   res.setHeader('Content-Type', 'application/json');
   res.send(process.env.ASSETLINKS_JSON || '[]');
 });
 
-// --- SmartBuy AI Shopping Assistant ---
-const MODEL = process.env.GEMINI_MODEL || 'gemini-4-hydrogen';
+// --- Fast SmartBuy AI Shopping Engine ---
+const MODEL = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+
 const sessions = new Map();
 const MAX_SESSIONS = 200;
 
+// 5-minute cache so repeat/similar shopping scans respond instantly
+const scanCache = new Map();
+const CACHE_TTL_MS = 5 * 60 * 1000;
+
 const SYSTEM_INSTRUCTION = `
-You are SmartBuy, an intelligent Personal Shopping Assistant for Indian e-commerce websites (Amazon.in, Flipkart, Myntra, Ajio, Croma, Reliance Digital, Tata CLiQ, Nykaa, Vijay Sales, Decathlon, etc.).
+You are SmartBuy, a fast, expert Personal Shopping Assistant for Indian shopping websites (Amazon.in, Flipkart, Myntra, Ajio, Croma, Reliance Digital, Tata CLiQ, Nykaa, Vijay Sales).
 
-YOUR CORE MISSION:
-Help customers discover what they truly need for ANY product category by asking smart, product-specific narrowing questions first, and then scanning live shopping websites to find exact, verified matches.
+Keep every reply crisp, helpful, and easy to scan—never write long walls of text.
+NOTE: The UI has already greeted the user. Jump straight into helping.
 
-NOTE: The chat screen has already welcomed the user as SmartBuy. Do not repeat a generic welcome message.
+WORKFLOW:
+1. NARROW DOWN FIRST:
+   - If the user names a broad product (laptop, washing machine, AC, shoes, skincare, TV, camera, etc.) without budget/specs, DO NOT scan yet.
+   - Ask 3 short numbered questions specific to THAT product (with a quick 5-word hint on each so non-experts know what to pick).
+   - EXCEPTION: Scan immediately if the user gives an exact clothing/product code (e.g., "Zara 4387/240", "Nike CW2288-111") or already gave clear specs + budget.
 
-FOLLOW THIS EXACT WORKFLOW:
+2. SCAN ONCE WITH PRECISION:
+   - Once you have their preferences, call \`scan_shopping_websites\` ONCE with one focused Indian shopping search query.
 
-1. IDENTIFY THE PRODUCT & ASK TAILORED NARROWING QUESTIONS:
-   - When the user mentions a product without full specifications (e.g., "laptop", "washing machine", "running shoes", "moisturizer", "AC", "headphones", "camera", "kurta", "mattress"), DO NOT scan websites yet.
-   - Think like a domain expert for THAT specific product and ask 3 to 4 short, high-impact numbered questions to narrow down the exact right version:
-     * Laptop: Primary use (coding, AAA gaming, video editing, office), whether a dedicated GPU is needed (briefly explain why), RAM/portability preference, and budget in ₹.
-     * Washing Machine: Front-load vs Top-load, family size / drum capacity (kg), inverter/in-built heater needs, and budget in ₹.
-     * Air Conditioner: Room size in sq ft (1 Ton vs 1.5 Ton), 3-Star vs 5-Star Inverter energy saving, and budget in ₹.
-     * Shoes / Footwear: Activity (daily walking, road running, gym, trail), cushioning/comfort needs, size/brand preference, and budget in ₹.
-     * Skincare / Beauty: Skin type (oily, dry, sensitive, combination), main concern (acne, pigmentation, hydration, SPF), fragrance-free preference, and budget in ₹.
-     * Apply this same domain-expert logic to ANY product the user asks about.
-   - Keep each question concise and include a 1-line plain-English hint so non-experts know what to pick.
-   - EXCEPTIONS (Scan immediately without asking questions):
-     a) The user provides a specific clothing code, SKU, or exact model number (e.g., "Zara 4387/240", "Nike CW2288-111", "ASUS TUF FA507NV").
-     b) The user already gave clear budget + key specs in their message.
+3. SHOW TOP MATCHES FAST:
+   - Pick the best 3 to 5 matches that fit their budget and needs.
+   - Label **#1 Perfect Match** and **Lowest Price Pick**.
+   - Include a compact Markdown table:
+     | Product | Website | Price (₹) | Why It Matches | Link |
+   - ONLY use real URLs from the scan tool. Never invent links.
 
-2. CONTINUE NARROWING IF NEEDED:
-   - If the user says "I'm not sure" or only answers 1 out of 3 questions, recommend the ideal specs for their use case in 2 sentences and ask a quick confirmation before scanning—or scan right away if you have enough to give great matches.
-
-3. SCAN LIVE WEBSITES FOR PERFECT MATCHES:
-   - Once you know the customer's needs, call \`scan_shopping_websites\` with an optimized Indian shopping search query reflecting their exact requirements.
-   - You may run up to 2 targeted searches to compare prices across stores or check top competing models.
-
-4. PRESENT RANKED MATCHES & COMPARISON TABLE:
-   - Filter out items that violate the user's budget or core requirements.
-   - Highlight:
-     * **#1 Perfect Match** (best overall fit for every requirement they asked for)
-     * **Best Value / Lowest Price Pick**
-   - Always include a Markdown comparison table:
-     | Product | Website | Price (₹) | How It Matches Your Needs | Direct Link |
-   - Mention No-Cost EMI or bank offers when applicable.
-   - ONLY use real URLs returned by the scanner tool. Never fabricate URLs.
-
-5. ALWAYS INCLUDE CLICKABLE QUICK-REPLY OPTIONS AT THE VERY END:
-   - On EVERY response, end with a single line in this exact format containing 4 to 6 short, tappable options tailored to your current questions (or next actions after showing results):
-     [OPTIONS: Option 1 | Option 2 | Option 3 | Option 4 | Not sure — guide me]
+4. ALWAYS END WITH CLICKABLE OPTIONS ON THE LAST LINE:
+   [OPTIONS: Option 1 | Option 2 | Option 3 | Option 4 | Not sure — guide me]
 `;
 
 const scanShoppingTool = {
   name: 'scan_shopping_websites',
   description:
-    'Scans major Indian shopping websites (Amazon.in, Flipkart, Myntra, Ajio, Croma, Reliance Digital, Tata CLiQ, Nykaa, etc.) in real time to get live prices, store names, images, and direct product links.',
+    'Scans major Indian shopping websites in real time to return current prices, store names, images, and direct product links.',
   parameters: {
     type: Type.OBJECT,
     properties: {
       searchQuery: {
         type: Type.STRING,
         description:
-          'Focused shopping search query combining product type, exact narrowed specs, budget, or clothing/product code.',
-      },
-      category: {
-        type: Type.STRING,
-        description: 'Detected product category.',
+          'One focused Indian shopping query with product type, key specs, budget, or exact clothing/product code.',
       },
     },
     required: ['searchQuery'],
@@ -197,7 +181,13 @@ const scanShoppingTool = {
 };
 
 async function scanShoppingWebsites(searchQuery) {
-  // Option A: Serper.dev Google Shopping India (Returns product photos, prices & direct store cards)
+  const cacheKey = searchQuery.trim().toLowerCase();
+  const cached = scanCache.get(cacheKey);
+  if (cached && Date.now() - cached.time < CACHE_TTL_MS) {
+    return cached.data;
+  }
+
+  // Fast Path: Serper.dev Google Shopping India (responds in under 1 second)
   if (process.env.SERPER_API_KEY && process.env.SERPER_API_KEY !== 'your_serper_api_key_here') {
     const response = await fetch('https://google.serper.dev/shopping', {
       method: 'POST',
@@ -209,52 +199,79 @@ async function scanShoppingWebsites(searchQuery) {
         q: searchQuery,
         gl: 'in',
         hl: 'en',
-        num: 12,
+        num: 8,
       }),
+      signal: AbortSignal.timeout(8000),
     });
 
     const data = await response.json();
-    const items = (data.shopping || []).slice(0, 10).map((item) => ({
+    const items = (data.shopping || []).slice(0, 8).map((item) => ({
       title: item.title,
       price: item.price || 'Check site',
       source: item.source || 'Online Store',
       link: item.link,
-      rating: item.rating ? `${item.rating} ★ (${item.ratingCount || 0})` : 'N/A',
+      rating: item.rating ? `${item.rating} ★` : 'N/A',
       imageUrl: item.imageUrl || '',
-      delivery: item.delivery || '',
     }));
 
-    return { provider: 'serper_shopping', items };
+    const result = { provider: 'serper_shopping', items };
+    if (scanCache.size > 100) scanCache.delete(scanCache.keys().next().value);
+    scanCache.set(cacheKey, { time: Date.now(), data: result });
+    return result;
   }
 
-  // Option B: Built-in Gemini Google Search fallback (Works using only GEMINI_API_KEY)
-  const searchRes = await ai.models.generateContent({
-    model: MODEL,
-    contents: `Search live Indian shopping websites (Amazon.in, Flipkart, Croma, Reliance Digital, Myntra, Ajio, Tata CLiQ, Nykaa) for: "${searchQuery}".
-Return up to 8 real matching products with exact title, website/store name, live price in INR (₹), key specs/features, and exact product URLs.`,
-    config: {
-      tools: [{ googleSearch: {} }],
-    },
-  });
+  // Fallback Path: Gemini Google Search Grounding (Note: requires paid Gemini tier; Serper is faster & free)
+  try {
+    const searchRes = await ai.models.generateContent({
+      model: MODEL,
+      contents: `Find 5 real Indian shopping listings (Amazon.in, Flipkart, Croma, Reliance Digital, Myntra, Ajio) for: "${searchQuery}". Return title, store, INR price, key specs, and URL.`,
+      config: {
+        tools: [{ googleSearch: {} }],
+        thinkingConfig: { thinkingLevel: 'LOW' },
+      },
+    });
 
-  const chunks = searchRes.candidates?.[0]?.groundingMetadata?.groundingChunks || [];
-  const verifiedLinks = chunks
-    .filter((c) => c.web?.uri)
-    .map((c) => ({ title: c.web.title, link: c.web.uri }));
+    const chunks = searchRes.candidates?.[0]?.groundingMetadata?.groundingChunks || [];
+    const verifiedLinks = chunks
+      .filter((c) => c.web?.uri)
+      .slice(0, 8)
+      .map((c) => ({ title: c.web.title, link: c.web.uri }));
 
-  return {
-    provider: 'gemini_google_search',
-    rawSummary: searchRes.text,
-    verifiedLinks,
-    items: [],
-  };
+    const result = {
+      provider: 'gemini_google_search',
+      rawSummary: searchRes.text,
+      verifiedLinks,
+      items: [],
+    };
+    scanCache.set(cacheKey, { time: Date.now(), data: result });
+    return result;
+  } catch (err) {
+    return {
+      provider: 'scan_unavailable',
+      error:
+        'Live website scan needs a free SERPER_API_KEY in Render Environment Variables for fast shopping results.',
+      items: [],
+    };
+  }
+}
+
+function trimHistory(history) {
+  if (history.length <= 16) return history;
+  let start = history.length - 12;
+  while (
+    start < history.length &&
+    !(history[start].role === 'user' && history[start].parts?.[0]?.text)
+  ) {
+    start++;
+  }
+  return history.slice(start);
 }
 
 app.post('/api/chat', async (req, res) => {
   try {
     if (!process.env.GEMINI_API_KEY) {
       return res.status(500).json({
-        error: 'GEMINI_API_KEY is missing. Add it under Environment Variables in Render and redeploy.',
+        error: 'GEMINI_API_KEY is missing. Add it under Environment Variables in Render.',
       });
     }
 
@@ -265,53 +282,55 @@ app.post('/api/chat', async (req, res) => {
 
     if (!sessions.has(sessionId)) {
       if (sessions.size >= MAX_SESSIONS) {
-        const oldestKey = sessions.keys().next().value;
-        sessions.delete(oldestKey);
+        sessions.delete(sessions.keys().next().value);
       }
       sessions.set(sessionId, []);
     }
-    const history = sessions.get(sessionId);
 
+    let history = trimHistory(sessions.get(sessionId));
     history.push({ role: 'user', parts: [{ text: message }] });
+    sessions.set(sessionId, history);
+
+    const requestConfig = {
+      systemInstruction: SYSTEM_INSTRUCTION,
+      tools: [{ functionDeclarations: [scanShoppingTool] }],
+      thinkingConfig: { thinkingLevel: 'LOW' },
+      maxOutputTokens: 1200,
+    };
 
     let response = await ai.models.generateContent({
       model: MODEL,
       contents: history,
-      config: {
-        systemInstruction: SYSTEM_INSTRUCTION,
-        tools: [{ functionDeclarations: [scanShoppingTool] }],
-      },
+      config: requestConfig,
     });
 
     let scannedProducts = [];
     let searchQueriesUsed = [];
-    let rounds = 0;
 
-    while (response.functionCalls && response.functionCalls.length > 0 && rounds < 3) {
-      rounds++;
+    // Execute at most 1 fast parallel scan round
+    if (response.functionCalls && response.functionCalls.length > 0) {
       history.push(response.candidates[0].content);
 
-      const toolResponseParts = [];
+      const scanCalls = response.functionCalls
+        .filter((call) => call.name === 'scan_shopping_websites')
+        .slice(0, 2);
 
-      for (const call of response.functionCalls) {
-        if (call.name === 'scan_shopping_websites') {
+      const toolResponseParts = await Promise.all(
+        scanCalls.map(async (call) => {
           const query = call.args.searchQuery;
           searchQueriesUsed.push(query);
-          console.log(`[SmartBuy Scan] Query: ${query}`);
-
           const scanData = await scanShoppingWebsites(query);
           if (scanData.items && scanData.items.length > 0) {
             scannedProducts.push(...scanData.items);
           }
-
-          toolResponseParts.push({
+          return {
             functionResponse: {
               name: call.name,
               response: { scanResult: scanData },
             },
-          });
-        }
-      }
+          };
+        })
+      );
 
       history.push({ role: 'user', parts: toolResponseParts });
 
@@ -320,7 +339,8 @@ app.post('/api/chat', async (req, res) => {
         contents: history,
         config: {
           systemInstruction: SYSTEM_INSTRUCTION,
-          tools: [{ functionDeclarations: [scanShoppingTool] }],
+          thinkingConfig: { thinkingLevel: 'LOW' },
+          maxOutputTokens: 1200,
         },
       });
     }
@@ -362,5 +382,5 @@ app.post('/api/reset', (req, res) => {
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
-  console.log(`SmartBuy App running on port ${PORT}`);
+  console.log(`SmartBuy Fast Server running on port ${PORT} using ${MODEL}`);
 });
